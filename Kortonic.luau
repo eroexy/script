@@ -5,12 +5,25 @@ local InputService = game:GetService("UserInputService")
 local Stats = game:GetService("Stats")
 local Rs = game:GetService("RunService")
 local TextService = game:GetService("TextService")
+local HTTP = game:GetService("HttpService")
 
 local Player = Players.LocalPlayer
 
 local Kortonic = {}
 local Connection = {}
 local Do = {}
+
+Kortonic.Config = {
+    Folder = "Kortonic",
+    File = "__KortonicSaveFile",
+    AutoSave = true,
+    Loading = true,
+    SaveDelay = 0,
+}
+
+Kortonic.Toggles = {}
+Kortonic.Dropdowns = {}
+Kortonic.Sliders = {}
 
 local OnlineFetchIcons, OnlineIcons
 OnlineFetchIcons, OnlineIcons = pcall(function()
@@ -140,16 +153,136 @@ Do.ApplyIcon = function(ImageLabel, Icon)
     ImageLabel.Image = Icon
 end
 
+local SaveQueued = false
+
+function Kortonic:GetPath()
+    return self.Config.Folder .. "/" .. self.Config.File .. ".json"
+end
+
+function Kortonic:SaveConfig()
+    if not (writefile and makefolder and isfolder) then return false end
+
+    local Data = { Toggles = {}, Dropdowns = {}, Sliders = {}, Inputs = {}, Keybinds = {} }
+
+    for Name, Toggle in pairs(self.Toggles) do
+        Data.Toggles[Name] = Toggle:GetValue()
+
+        if Toggle.Keybind then
+            Data.Keybinds[Name] = { Key = Toggle.Keybind.Value, Mode = Toggle.Keybind.Mode }
+        end
+    end
+
+    for Name, Dropdown in pairs(self.Dropdowns) do
+        if not Dropdown.IsPlayer then
+            Data.Dropdowns[Name] = Dropdown:GetActiveValues()
+        end
+    end
+
+    for Name, Slider in pairs(self.Sliders) do
+        Data.Sliders[Name] = Slider.Value
+    end
+
+    for Name, Input in pairs(self.Inputs) do
+        Data.Inputs[Name] = Input.Value
+    end
+
+    if not isfolder(self.Config.Folder) then
+        makefolder(self.Config.Folder)
+    end
+
+    writefile(self:GetPath(), HTTP:JSONEncode(Data))
+    return true
+end
+
+function Kortonic:LoadConfig()
+    local Config = self.Config
+    Config.Loading = true
+
+    if not (readfile and isfile and isfile(self:GetPath())) then
+        Config.Loading = false
+        return false
+    end
+
+    local Ok, Data = pcall(function()
+        return HTTP:JSONDecode(readfile(self:GetPath()))
+    end)
+
+    if not Ok or type(Data) ~= "table" then
+        Config.Loading = false
+        return false
+    end
+
+    for Name, Value in pairs(Data.Toggles or {}) do
+        local Toggle = self.Toggles[Name]
+        if Toggle then Toggle:SetValue(Value) end
+    end
+
+    for Name, Bind in pairs(Data.Keybinds or {}) do
+        local Toggle = self.Toggles[Name]
+        if Toggle and Toggle.Keybind and type(Bind) == "table" then
+            Toggle.Keybind:SetValue(Bind.Key)
+            Toggle.Keybind:SetMode(Bind.Mode)
+        end
+    end
+
+    for Name, Value in pairs(Data.Dropdowns or {}) do
+        local Dropdown = self.Dropdowns[Name]
+        if Dropdown then
+            if type(Dropdown.Value) == "table" then
+                Dropdown:SetValue(Value)
+            else
+                Dropdown:SetValue(Value[1])
+            end
+        end
+    end
+
+    for Name, Value in pairs(Data.Sliders or {}) do
+        local Slider = self.Sliders[Name]
+        if Slider then Slider:SetValue(Value) end
+    end
+
+    for Name, Value in pairs(Data.Inputs or {}) do
+        local Input = self.Inputs[Name]
+        if Input then Input:SetValue(Value) end
+    end
+
+    Config.Loading = false
+    return true
+end
+
+function Kortonic:Initialize()
+    task.defer(function()
+        self:LoadConfig()
+    end)
+end
+
+function Kortonic:QueueSave()
+    local Config = self.Config
+
+    if Config.Loading or not Config.AutoSave then return end
+
+    local Delay = Config.SaveDelay or 0
+
+    if Delay <= 0 then
+        pcall(self.SaveConfig, self)
+        return
+    end
+
+    if SaveQueued then return end
+    SaveQueued = true
+
+    task.delay(Delay, function()
+        SaveQueued = false
+        pcall(self.SaveConfig, self)
+    end)
+end
+
 function Kortonic:CreateWindow(Info)
     -- Screen GUI inide CoreGUI
 
     if Info.Compact then
         Kortonic.IsCompact = true
     end
-
-    Kortonic.Toggles = {}
-    Kortonic.Dropdowns = {}
-    Kortonic.Sliders = {}
 
     local SG = Instance.new("ScreenGui", game.CoreGui)
     SG.Name = "Kortonic"
@@ -410,20 +543,14 @@ function Kortonic:CreateWindow(Info)
     BTN3.Parent = Close
 
     table.insert(Connection, BTN3.Activated:Connect(function()
-	    for _, Toggle in pairs(Kortonic.Toggles) do
-	        if type(Toggle) == "table" and Toggle.SetValue then
-	            Toggle:SetValue(false)
-	        end
-	    end
-	
-	    SG:Destroy()
-	
-	    for _, conn in ipairs(Connection) do
-	        conn:Disconnect()
-	    end
-	
-	    table.clear(Connection)
-	end))
+        SG:Destroy()
+
+        for _, conn in ipairs(Connection) do
+            conn:Disconnect()
+        end
+
+        table.clear(Connection)
+    end))
 
     Do.Hover(Close, CloseOutline)
 
@@ -1353,6 +1480,7 @@ function Kortonic:CreateWindow(Info)
                     if Info.Callback and not Silent then
                         task.spawn(Info.Callback, State)
                     end
+                    Kortonic:QueueSave()
                 end
 
                 local function ApplyDisabled()
@@ -2608,7 +2736,14 @@ function Kortonic:CreateWindow(Info)
                 return Viewport
             end
 
-            function GroupBox:AddDropdown(Info)
+            function GroupBox:AddDropdown(Name, Info)
+                if type(Name) == "table" then
+                    Info = Name
+                    Name = nil
+                end
+
+                Info = Info or {}
+
                 local Dropdown = {}
 
                 local Multi = Info.Multi == true
@@ -2926,6 +3061,7 @@ function Kortonic:CreateWindow(Info)
                     for _, Func in ipairs(Changed) do
                         task.spawn(Func, Dropdown.Value)
                     end
+                    Kortonic:QueueSave()
                 end
 
                 local function IsSelected(Key)
@@ -3459,10 +3595,20 @@ function Kortonic:CreateWindow(Info)
                     task.defer(Fire)
                 end
 
+                if Name then
+                    Kortonic.Dropdowns[Name] = Dropdown
+                    Kortonic[Name] = Dropdown
+                end
+
                 return Dropdown
             end
 
-            function GroupBox:AddSlider(Info)
+            function GroupBox:AddSlider(Name, Info)
+                if type(Name) == "table" then
+                    Info = Name
+                    Name = nil
+                end
+
                 local Slider = {}
 
                 local Min = Info.Min or 0
@@ -3602,6 +3748,7 @@ function Kortonic:CreateWindow(Info)
                     for _, Func in ipairs(Changed) do
                         task.spawn(Func, Value)
                     end
+                    Kortonic:QueueSave()
                 end
 
                 local function Render(Duration)
@@ -3698,10 +3845,26 @@ function Kortonic:CreateWindow(Info)
                     end
                 end
 
+                if Info.Default ~= nil then
+                    task.defer(Fire)
+                end
+
+                if Name then
+                    Kortonic.Sliders[Name] = Slider
+                    Kortonic[Name] = Slider
+                end
+
                 return Slider
             end
 
-            function GroupBox:AddInput(Info)
+            function GroupBox:AddInput(Name, Info)
+                if type(Name) == "table" then
+                    Info = Name
+                    Name = nil
+                end
+
+                Info = Info or {}
+
                 local Input = {}
 
                 local Numeric = Info.Numeric == true
@@ -3858,6 +4021,7 @@ function Kortonic:CreateWindow(Info)
                     for _, Func in ipairs(Changed) do
                         task.spawn(Func, Input.Value)
                     end
+                    Kortonic:QueueSave()
                 end
 
                 local function SetText(str, Silent)
@@ -3953,6 +4117,15 @@ function Kortonic:CreateWindow(Info)
                     if type(Func) == "function" then
                         table.insert(Changed, Func)
                     end
+                end
+
+                if Info.Default ~= nil then
+                    task.defer(Fire)
+                end
+
+                if Name then
+                    Kortonic.Inputs[Name] = Input
+                    Kortonic[Name] = Input
                 end
 
                 return Input
