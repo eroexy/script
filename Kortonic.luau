@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local InputService = game:GetService("UserInputService")
 local Stats = game:GetService("Stats")
 local Rs = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 
 local Player = Players.LocalPlayer
 
@@ -1997,8 +1998,35 @@ function Kortonic:CreateWindow(Info)
                 return PlayerCard
             end
 
-            function GroupBox:AddLabel(Info)
-                local Label = {}
+            function GroupBox:AddLabel(...)
+                local First = select(1, ...)
+                local Second = select(2, ...)
+
+                local Data = {}
+
+                if typeof(First) == "table" or typeof(Second) == "table" then
+                    local Params = typeof(First) == "table" and First or Second
+                    Data.Text = Params.Text or ""
+                    Data.DoesWrap = Params.DoesWrap or false
+                    Data.Size = Params.Size or 14
+                    Data.Position = Params.Position
+                    Data.Visible = if typeof(Params.Visible) == "boolean" then Params.Visible else true
+                    Data.Idx = typeof(Second) == "table" and First or nil
+                else
+                    Data.Text = First or ""
+                    Data.DoesWrap = Second or false
+                    Data.Size = 14
+                    Data.Visible = true
+                    Data.Idx = select(3, ...)
+                end
+
+                local Label = {
+                    Text = Data.Text,
+                    DoesWrap = Data.DoesWrap,
+                    Visible = Data.Visible,
+                    Type = "Label",
+                    Destroyed = false,
+                }
 
                 local Alignments = {
                     Left = Enum.TextXAlignment.Left,
@@ -2006,44 +2034,67 @@ function Kortonic:CreateWindow(Info)
                     Right = Enum.TextXAlignment.Right,
                 }
 
-                local LabelFrame = Instance.new("Frame")
-                LabelFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-                LabelFrame.BackgroundTransparency = 1
-                LabelFrame.BorderSizePixel = 0
-                LabelFrame.Size = UDim2.new(1, 0, 0, 23)
-                LabelFrame.Parent = Content
-
-                local LabelCorner = Instance.new("UICorner")
-                LabelCorner.CornerRadius = UDim.new(0, 4)
-                LabelCorner.Parent = LabelFrame
-
-                -- local LabelOutline = Instance.new("UIStroke")
-                -- LabelOutline.Color = Color3.fromRGB(120, 120, 120)
-                -- LabelOutline.Parent = LabelFrame
-
-                local LabelPadding = Instance.new("UIPadding")
-                LabelPadding.PaddingTop = UDim.new(0, 3)
-                LabelPadding.PaddingBottom = UDim.new(0, 3)
-                LabelPadding.PaddingLeft = UDim.new(0, 8)
-                LabelPadding.PaddingRight = UDim.new(0, 8)
-                LabelPadding.Parent = LabelFrame
-
                 local LabelText = Instance.new("TextLabel")
                 LabelText.BackgroundTransparency = 1
                 LabelText.BorderSizePixel = 0
-                LabelText.Size = UDim2.new(1, -4, 1, -2)
+                LabelText.Size = UDim2.new(1, 0, 0, 18)
                 LabelText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                LabelText.Text = Info.Text or "Label"
+                LabelText.Text = Label.Text
                 LabelText.TextColor3 = Color3.fromRGB(255, 255, 255)
-                LabelText.TextScaled = true
-                LabelText.TextWrapped = true
+                LabelText.TextSize = Data.Size
                 LabelText.RichText = true
-                LabelText.TextXAlignment = Alignments[Info.Position] or Enum.TextXAlignment.Left
+                LabelText.TextWrapped = Label.DoesWrap
+                LabelText.TextXAlignment = Alignments[Data.Position] or Enum.TextXAlignment.Left
                 LabelText.TextYAlignment = Enum.TextYAlignment.Center
-                LabelText.Parent = LabelFrame
+                LabelText.Visible = Label.Visible
+                LabelText.Parent = Content
+
+                local function Refresh()
+                    if not Label.DoesWrap then
+                        LabelText.Size = UDim2.new(1, 0, 0, 18)
+                        return
+                    end
+
+                    local Width = LabelText.AbsoluteSize.X
+                    if Width <= 0 then
+                        return
+                    end
+
+                    local Params = Instance.new("GetTextBoundsParams")
+                    Params.Text = Label.Text
+                    Params.RichText = true
+                    Params.Font = LabelText.FontFace
+                    Params.Size = LabelText.TextSize
+                    Params.Width = Width
+
+                    local Bounds = TextService:GetTextBoundsAsync(Params)
+                    Params:Destroy()
+
+                    LabelText.Size = UDim2.new(1, 0, 0, math.ceil(Bounds.Y) + 4)
+                end
+
+                local SizeConnection
+                if Label.DoesWrap then
+                    local LastWidth = LabelText.AbsoluteSize.X
+                    SizeConnection = LabelText:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                        if LabelText.AbsoluteSize.X == LastWidth then
+                            return
+                        end
+                        LastWidth = LabelText.AbsoluteSize.X
+                        Refresh()
+                    end)
+                    Refresh()
+                end
 
                 function Label:SetText(v)
+                    Label.Text = v
                     LabelText.Text = v
+                    Refresh()
+                end
+
+                function Label:SetSize(v)
+                    LabelText.TextSize = v
+                    Refresh()
                 end
 
                 function Label:SetPosition(v)
@@ -2051,7 +2102,15 @@ function Kortonic:CreateWindow(Info)
                 end
 
                 function Label:SetVisible(v)
-                    LabelFrame.Visible = v
+                    Label.Visible = v
+                    LabelText.Visible = v
+                end
+
+                Label.TextLabel = LabelText
+
+                Kortonic.Labels = Kortonic.Labels or {}
+                if Data.Idx then
+                    Kortonic.Labels[Data.Idx] = Label
                 end
 
                 return Label
@@ -3883,7 +3942,7 @@ function Kortonic:CreateWindow(Info)
                 local DividerFrame = Instance.new("Frame")
                 DividerFrame.BackgroundTransparency = 1
                 DividerFrame.BorderSizePixel = 0
-                DividerFrame.Size = UDim2.new(1, -8, 0, 16)
+                DividerFrame.Size = UDim2.new(1, -20, 0, 16)
                 DividerFrame.Parent = Content
 
                 local DividerContent = Instance.new("Frame")
@@ -4057,9 +4116,9 @@ function Kortonic:CreateWindow(Info)
             SelectedTab.BackgroundTransparency = 0.8
         end))
 
-		if not SelectedTab then
-			Tab:SetActive()
-		end
+        if not SelectedTab then
+            Tab:SetActive()
+        end
 
         return Tab
     end
@@ -4076,5 +4135,3 @@ function Kortonic:CreateWindow(Info)
 
     return Window
 end
-
-return Kortonic
