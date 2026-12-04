@@ -23,6 +23,7 @@ Kortonic.Config = {
 
 Kortonic.Toggles = {}
 Kortonic.Dropdowns = {}
+Kortonic.Inputs = {}
 Kortonic.Sliders = {}
 
 local OnlineFetchIcons, OnlineIcons
@@ -543,6 +544,12 @@ function Kortonic:CreateWindow(Info)
     BTN3.Parent = Close
 
     table.insert(Connection, BTN3.Activated:Connect(function()
+        Kortonic.Config.Loading = true
+
+        for _, Toggle in pairs(Kortonic.Toggles) do
+            Toggle:SetValue(false)
+        end
+
         SG:Destroy()
 
         for _, conn in ipairs(Connection) do
@@ -911,8 +918,10 @@ function Kortonic:CreateWindow(Info)
 
     local function UpdateCharacter()
         if table.find(Connection, SyncConnection) then
-            Connection.SyncConnection = nil
-            ConnectionSyncConnection:Disconnect()
+            if SyncConnection then
+                SyncConnection:Disconnect()
+                SyncConnection = nil
+            end
         end
 
         World:ClearAllChildren()
@@ -1512,6 +1521,7 @@ function Kortonic:CreateWindow(Info)
                 end
 
                 function Toggle:SetValue(v, Silent) Set(v, Silent) end
+                function Toggle:GetValue() return State end
                 function Toggle:SetText(v) ToggleText.Text = v end
                 function Toggle:SetVisible(v) ToggleFrame.Visible = v == true end
 
@@ -1643,6 +1653,7 @@ function Kortonic:CreateWindow(Info)
                     end
 
                     local function FireChanged()
+                        Kortonic:QueueSave()
                         if KInfo.ChangedCallback then
                             task.spawn(KInfo.ChangedCallback, Key, Mode)
                         end
@@ -2769,6 +2780,7 @@ function Kortonic:CreateWindow(Info)
 
                 Dropdown.Values = Info.Values and table.clone(Info.Values) or {}
                 Dropdown.Value = Multi and {} or nil
+                Dropdown.IsPlayer = IsPlayer
 
                 local DropdownFrame = Instance.new("Frame")
                 DropdownFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -3608,6 +3620,8 @@ function Kortonic:CreateWindow(Info)
                     Info = Name
                     Name = nil
                 end
+
+                Info = Info or {}
 
                 local Slider = {}
 
