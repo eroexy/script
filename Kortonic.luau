@@ -410,14 +410,20 @@ function Kortonic:CreateWindow(Info)
     BTN3.Parent = Close
 
     table.insert(Connection, BTN3.Activated:Connect(function()
-        SG:Destroy()
-
-        for _, conn in ipairs(Connection) do
-            conn:Disconnect()
-        end
-
-        table.clear(Connection)
-    end))
+	    for _, Toggle in pairs(Kortonic.Toggles) do
+	        if type(Toggle) == "table" and Toggle.SetValue then
+	            Toggle:SetValue(false)
+	        end
+	    end
+	
+	    SG:Destroy()
+	
+	    for _, conn in ipairs(Connection) do
+	        conn:Disconnect()
+	    end
+	
+	    table.clear(Connection)
+	end))
 
     Do.Hover(Close, CloseOutline)
 
