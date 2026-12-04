@@ -157,8 +157,6 @@ function Kortonic:CreateWindow(Info)
     SG.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     SG.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
-    SG:WaitForChild()
-
     table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
         if Game then return end
 
