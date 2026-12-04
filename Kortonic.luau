@@ -8,6 +8,7 @@ local TextService = game:GetService("TextService")
 
 local Player = Players.LocalPlayer
 
+local SG
 local Kortonic = {}
 local Connection = {}
 local Do = {}
@@ -94,6 +95,52 @@ Do.Drag = function(obj, dragArea, slow)
 	end))
 end
 
+Do.ApplyIcon = function(ImageLabel, Icon)
+    ImageLabel.ImageRectSize = Vector2.zero
+    ImageLabel.ImageRectOffset = Vector2.zero
+
+    if type(Icon) == "table" then
+        local Img = Icon.Image or Icon[1]
+
+        if type(Img) == "number" or (type(Img) == "string" and Img:match("^%d+$")) then
+            Img = "rbxassetid://" .. tostring(Img)
+        end
+
+        ImageLabel.Image = Img or ""
+        ImageLabel.ImageRectOffset = Icon.Offset or Vector2.zero
+        ImageLabel.ImageRectSize = Icon.Size or Vector2.zero
+        return
+    end
+
+    if type(Icon) == "number" or (type(Icon) == "string" and Icon:match("^%d+$")) then
+        ImageLabel.Image = "rbxassetid://" .. tostring(Icon)
+        return
+    end
+
+    if type(Icon) ~= "string" or Icon == "" then
+        ImageLabel.Image = ""
+        return
+    end
+
+    if Icon:find("rbx", 1, true) or Icon:find("http", 1, true) then
+        ImageLabel.Image = Icon
+        return
+    end
+
+    if OnlineFetchIcons and OnlineIcons then
+        local Ok, Asset = pcall(OnlineIcons.GetAsset, Icon)
+
+        if Ok and Asset then
+            ImageLabel.Image = Asset.Url
+            ImageLabel.ImageRectSize = Asset.ImageRectSize
+            ImageLabel.ImageRectOffset = Asset.ImageRectOffset
+            return
+        end
+    end
+
+    ImageLabel.Image = Icon
+end
+
 function Kortonic:CreateWindow(Info)
     -- Screen GUI inide CoreGUI
 
@@ -104,11 +151,13 @@ function Kortonic:CreateWindow(Info)
     Kortonic.Toggles = {}
     Kortonic.BoxMode = false
 
-    local SG = Instance.new("ScreenGui", game.CoreGui)
+    SG = Instance.new("ScreenGui", game.CoreGui)
     SG.Name = "Kortonic"
     SG.IgnoreGuiInset = true
     SG.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     SG.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+
+    SG:WaitForChild()
 
     table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
         if Game then return end
@@ -4117,6 +4166,303 @@ function Kortonic:CreateWindow(Info)
         end
 
         return Tab
+    end
+
+        local NotifyOrder = 0
+    local NotifyAccent = Color3.fromRGB(36, 96, 200)
+
+    local NotifyList = Instance.new("Frame")
+    NotifyList.Name = "Notifications"
+    NotifyList.AnchorPoint = Vector2.new(1, 0)
+    NotifyList.BackgroundTransparency = 1
+    NotifyList.BorderSizePixel = 0
+    NotifyList.Position = UDim2.new(1, -12, 0, 12)
+    NotifyList.Size = UDim2.new(0, 300, 1, -24)
+    NotifyList.ZIndex = 100
+    NotifyList.Parent = SG
+
+    local NotifyLayout = Instance.new("UIListLayout")
+    NotifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    NotifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    NotifyLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+    NotifyLayout.Padding = UDim.new(0, 6)
+    NotifyLayout.Parent = NotifyList
+
+    function Window:Notify(Info, LegacyTime, LegacySound)
+        if type(Info) ~= "table" then
+            Info = { Description = tostring(Info), Time = LegacyTime, SoundId = LegacySound }
+        end
+
+        local Notification = {}
+        local Destroyed = false
+
+        local Title = Info.Title or ""
+        local Description = Info.Description or ""
+        local Steps = type(Info.Steps) == "number" and Info.Steps or nil
+        local Step = 0
+        local BigIcon = Info.BigIcon == true
+        local Duration
+
+        if typeof(Info.Time) == "Instance" or Info.Persist == true then
+            Duration = nil
+        elseif type(Info.Time) == "number" then
+            Duration = Info.Time
+        elseif not Steps then
+            Duration = 5
+        end
+
+        NotifyOrder += 1
+
+        local Holder = Instance.new("Frame")
+        Holder.BackgroundTransparency = 1
+        Holder.BorderSizePixel = 0
+        Holder.LayoutOrder = NotifyOrder
+        Holder.Size = UDim2.new(1, 0, 0, 0)
+        Holder.AutomaticSize = Enum.AutomaticSize.Y
+        Holder.Parent = NotifyList
+
+        local Card = Instance.new("CanvasGroup")
+        Card.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        Card.BackgroundTransparency = 0.05
+        Card.BorderSizePixel = 0
+        Card.GroupTransparency = 1
+        Card.Position = UDim2.fromOffset(40, 0)
+        Card.Size = UDim2.new(1, 0, 0, 0)
+        Card.AutomaticSize = Enum.AutomaticSize.Y
+        Card.Parent = Holder
+
+        local CardCorner = Instance.new("UICorner")
+        CardCorner.CornerRadius = UDim.new(0, 6)
+        CardCorner.Parent = Card
+
+        local CardStroke = Instance.new("UIStroke")
+        CardStroke.Color = Color3.fromRGB(120, 120, 120)
+        CardStroke.Transparency = 1
+        CardStroke.Parent = Card
+
+        local CardLayout = Instance.new("UIListLayout")
+        CardLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        CardLayout.Parent = Card
+
+        local Content = Instance.new("Frame")
+        Content.BackgroundTransparency = 1
+        Content.BorderSizePixel = 0
+        Content.LayoutOrder = 1
+        Content.Size = UDim2.new(1, 0, 0, 0)
+        Content.AutomaticSize = Enum.AutomaticSize.Y
+        Content.Parent = Card
+
+        local ContentPadding = Instance.new("UIPadding")
+        ContentPadding.PaddingTop = UDim.new(0, 8)
+        ContentPadding.PaddingBottom = UDim.new(0, 8)
+        ContentPadding.PaddingLeft = UDim.new(0, 8)
+        ContentPadding.PaddingRight = UDim.new(0, 8)
+        ContentPadding.Parent = Content
+
+        local ContentLayout = Instance.new("UIListLayout")
+        ContentLayout.FillDirection = Enum.FillDirection.Horizontal
+        ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        ContentLayout.Padding = UDim.new(0, 8)
+        ContentLayout.Parent = Content
+
+        local BigImage
+        local SmallImage
+
+        if Info.Icon and BigIcon then
+            BigImage = Instance.new("ImageLabel")
+            BigImage.BackgroundTransparency = 1
+            BigImage.BorderSizePixel = 0
+            BigImage.LayoutOrder = 1
+            BigImage.Size = UDim2.fromOffset(30, 30)
+            BigImage.ImageColor3 = Info.IconColor or Color3.fromRGB(255, 255, 255)
+            BigImage.Parent = Content
+
+            Do.ApplyIcon(BigImage, Info.Icon)
+        end
+
+        local TextHolder = Instance.new("Frame")
+        TextHolder.BackgroundTransparency = 1
+        TextHolder.BorderSizePixel = 0
+        TextHolder.LayoutOrder = 2
+        TextHolder.Size = BigImage and UDim2.new(1, -38, 0, 0) or UDim2.new(1, 0, 0, 0)
+        TextHolder.AutomaticSize = Enum.AutomaticSize.Y
+        TextHolder.Parent = Content
+
+        local TextLayout = Instance.new("UIListLayout")
+        TextLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        TextLayout.Padding = UDim.new(0, 2)
+        TextLayout.Parent = TextHolder
+
+        local TitleRow = Instance.new("Frame")
+        TitleRow.BackgroundTransparency = 1
+        TitleRow.BorderSizePixel = 0
+        TitleRow.LayoutOrder = 1
+        TitleRow.Size = UDim2.new(1, 0, 0, 18)
+        TitleRow.Parent = TextHolder
+
+        local TitleLeft = 0
+
+        if Info.Icon and not BigIcon then
+            SmallImage = Instance.new("ImageLabel")
+            SmallImage.AnchorPoint = Vector2.new(0, 0.5)
+            SmallImage.BackgroundTransparency = 1
+            SmallImage.BorderSizePixel = 0
+            SmallImage.Position = UDim2.fromScale(0, 0.5)
+            SmallImage.Size = UDim2.fromOffset(16, 16)
+            SmallImage.ImageColor3 = Info.IconColor or Color3.fromRGB(255, 255, 255)
+            SmallImage.Parent = TitleRow
+
+            Do.ApplyIcon(SmallImage, Info.Icon)
+
+            TitleLeft = 22
+        end
+
+        local TitleLabel = Instance.new("TextLabel")
+        TitleLabel.BackgroundTransparency = 1
+        TitleLabel.BorderSizePixel = 0
+        TitleLabel.Position = UDim2.fromOffset(TitleLeft, 0)
+        TitleLabel.Size = UDim2.new(1, -TitleLeft, 1, 0)
+        TitleLabel.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+        TitleLabel.Text = Title
+        TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        TitleLabel.TextSize = 16
+        TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+        TitleLabel.RichText = true
+        TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        TitleLabel.Parent = TitleRow
+
+        local DescriptionLabel = Instance.new("TextLabel")
+        DescriptionLabel.BackgroundTransparency = 1
+        DescriptionLabel.BorderSizePixel = 0
+        DescriptionLabel.LayoutOrder = 2
+        DescriptionLabel.Size = UDim2.new(1, 0, 0, 0)
+        DescriptionLabel.AutomaticSize = Enum.AutomaticSize.Y
+        DescriptionLabel.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+        DescriptionLabel.Text = Description
+        DescriptionLabel.TextColor3 = Color3.fromRGB(170, 170, 170)
+        DescriptionLabel.TextSize = 14
+        DescriptionLabel.TextWrapped = true
+        DescriptionLabel.RichText = true
+        DescriptionLabel.TextXAlignment = Enum.TextXAlignment.Left
+        DescriptionLabel.TextYAlignment = Enum.TextYAlignment.Top
+        DescriptionLabel.Parent = TextHolder
+
+        local BarHolder = Instance.new("Frame")
+        BarHolder.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        BarHolder.BorderSizePixel = 0
+        BarHolder.LayoutOrder = 2
+        BarHolder.Size = UDim2.new(1, 0, 0, 3)
+        BarHolder.Parent = Card
+
+        local Fill = Instance.new("Frame")
+        Fill.BackgroundColor3 = NotifyAccent
+        Fill.BorderSizePixel = 0
+        Fill.Size = Steps and UDim2.fromScale(0, 1) or UDim2.fromScale(1, 1)
+        Fill.Parent = BarHolder
+
+        BarHolder.Visible = Steps ~= nil or Duration ~= nil
+
+        local function UpdateVisibility()
+            TitleRow.Visible = Title ~= "" or SmallImage ~= nil
+            DescriptionLabel.Visible = Description ~= ""
+        end
+
+        UpdateVisibility()
+
+        local TimerTween
+
+        function Notification:Destroy()
+            if Destroyed then return end
+            Destroyed = true
+
+            if TimerTween then
+                TimerTween:Cancel()
+            end
+
+            Do.Tween(CardStroke, { Transparency = 1 }, 0.3)
+            Do.Tween(Card, {
+                Position = UDim2.fromOffset(40, 0),
+                GroupTransparency = 1,
+            }, 0.35).Completed:Once(function()
+                if not Holder.Parent then return end
+
+                Holder.AutomaticSize = Enum.AutomaticSize.None
+                Holder.Size = UDim2.new(1, 0, 0, Holder.AbsoluteSize.Y)
+                Holder.ClipsDescendants = true
+
+                Do.Tween(Holder, { Size = UDim2.new(1, 0, 0, 0) }, 0.25).Completed:Once(function()
+                    Holder:Destroy()
+                end)
+            end)
+        end
+
+        function Notification:ChangeTitle(v)
+            Title = v or ""
+            TitleLabel.Text = Title
+            UpdateVisibility()
+        end
+
+        function Notification:ChangeDescription(v)
+            Description = v or ""
+            DescriptionLabel.Text = Description
+            UpdateVisibility()
+        end
+
+        function Notification:ChangeStep(v)
+            if not Steps then return end
+
+            Step = math.clamp(v, 0, Steps)
+            Do.Tween(Fill, { Size = UDim2.fromScale(Step / math.max(Steps, 1), 1) }, 0.35)
+        end
+
+        function Notification:ChangeIcon(v)
+            local Target = BigImage or SmallImage
+
+            if Target then
+                Do.ApplyIcon(Target, v)
+            end
+        end
+
+        if Info.SoundId then
+            local SoundId = tostring(Info.SoundId)
+
+            if SoundId:match("^%d+$") then
+                SoundId = "rbxassetid://" .. SoundId
+            end
+
+            local Sound = Instance.new("Sound")
+            Sound.SoundId = SoundId
+            Sound.Volume = 1
+            Sound.Parent = SG
+            Sound:Play()
+            Sound.Ended:Once(function() Sound:Destroy() end)
+            task.delay(10, function() Sound:Destroy() end)
+        end
+
+        Do.Tween(CardStroke, { Transparency = 0 }, 0.4)
+        Do.Tween(Card, {
+            Position = UDim2.fromOffset(0, 0),
+            GroupTransparency = 0,
+        }, 0.5)
+
+        if Duration then
+            if not Steps then
+                TimerTween = Tween:Create(Fill, TweenInfo.new(Duration, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) })
+                TimerTween:Play()
+            end
+
+            task.delay(Duration, function()
+                Notification:Destroy()
+            end)
+        end
+
+        if typeof(Info.Time) == "Instance" then
+            Info.Time.Destroying:Once(function()
+                Notification:Destroy()
+            end)
+        end
+
+        return Notification
     end
 
     function Window:BoxToggles(v)
