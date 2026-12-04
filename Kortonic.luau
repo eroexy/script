@@ -1589,8 +1589,14 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.Parent = ToggleFrame
 
 					local KeyConstraint = Instance.new("UISizeConstraint")
-					KeyConstraint.MinSize = Vector2.new(28, 20)
+					KeyConstraint.MinSize = Vector2.new(20, 20)
 					KeyConstraint.Parent = KeyFrame
+
+					local KeyLayout = Instance.new("UIListLayout")
+					KeyLayout.FillDirection = Enum.FillDirection.Horizontal
+					KeyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+					KeyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+					KeyLayout.Parent = KeyFrame
 
                     local KeyCorner = Instance.new("UICorner")
                     KeyCorner.CornerRadius = UDim.new(0, 4)
@@ -2383,8 +2389,14 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.Parent = LabelFrame
 
 					local KeyConstraint = Instance.new("UISizeConstraint")
-					KeyConstraint.MinSize = Vector2.new(28, 20)
+					KeyConstraint.MinSize = Vector2.new(20, 20)
 					KeyConstraint.Parent = KeyFrame
+
+					local KeyLayout = Instance.new("UIListLayout")
+					KeyLayout.FillDirection = Enum.FillDirection.Horizontal
+					KeyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+					KeyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+					KeyLayout.Parent = KeyFrame
 
                     local KeyCorner = Instance.new("UICorner")
                     KeyCorner.CornerRadius = UDim.new(0, 4)
