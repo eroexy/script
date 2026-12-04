@@ -4135,3 +4135,5 @@ function Kortonic:CreateWindow(Info)
 
     return Window
 end
+
+return Kortonic
