@@ -193,14 +193,10 @@ function Kortonic:CreateWindow(Info)
     local hubIcon = Info.HubIcon
 
     if hubIcon then
-        if type(hubIcon) == "number" then
-            Icon.ImageContent = Content.fromAssetId(hubIcon)
-        else
-            Icon.ImageContent = Content.fromUri(hubIcon)
-        end
-    else
-        Icon:Destroy()
-    end
+	    Icon.Image = "rbxassetid://" .. tostring(hubIcon)
+	else
+	    Icon:Destroy()
+	end
 
     local Title = Instance.new("TextLabel")
     Title.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
