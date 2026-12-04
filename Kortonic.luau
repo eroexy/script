@@ -3883,7 +3883,7 @@ function Kortonic:CreateWindow(Info)
                 local DividerFrame = Instance.new("Frame")
                 DividerFrame.BackgroundTransparency = 1
                 DividerFrame.BorderSizePixel = 0
-                DividerFrame.Size = UDim2.new(1, -20, 0, 16)
+                DividerFrame.Size = UDim2.new(1, -8, 0, 16)
                 DividerFrame.Parent = Content
 
                 local DividerContent = Instance.new("Frame")
