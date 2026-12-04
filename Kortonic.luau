@@ -2181,14 +2181,14 @@ function Kortonic:CreateWindow(Info)
                     local Params = typeof(First) == "table" and First or Second
                     Data.Text = Params.Text or ""
                     Data.DoesWrap = Params.DoesWrap or false
-                    Data.Size = Params.Size or 14
+                    Data.Size = Params.Size or 15
                     Data.Position = Params.Position
                     Data.Visible = if typeof(Params.Visible) == "boolean" then Params.Visible else true
                     Data.Idx = typeof(Second) == "table" and First or nil
                 else
                     Data.Text = First or ""
                     Data.DoesWrap = Second or false
-                    Data.Size = 14
+                    Data.Size = 15
                     Data.Visible = true
                     Data.Idx = select(3, ...)
                 end
