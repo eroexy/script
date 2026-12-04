@@ -4169,7 +4169,6 @@ function Kortonic:CreateWindow(Info)
     local NotifyAccent = Color3.fromRGB(36, 96, 200)
 
     local NotifyList = Instance.new("Frame")
-    NotifyList.Name = "Notifications"
     NotifyList.AnchorPoint = Vector2.new(1, 0)
     NotifyList.BackgroundTransparency = 1
     NotifyList.BorderSizePixel = 0
