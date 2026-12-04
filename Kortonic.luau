@@ -148,7 +148,8 @@ function Kortonic:CreateWindow(Info)
     end
 
     Kortonic.Toggles = {}
-    Kortonic.BoxMode = false
+    Kortonic.Dropdowns = {}
+    Kortonic.Sliders = {}
 
     local SG = Instance.new("ScreenGui", game.CoreGui)
     SG.Name = "Kortonic"
@@ -1209,15 +1210,24 @@ function Kortonic:CreateWindow(Info)
                 end
             end
 
-            function GroupBox:AddToggle(Info)
+            function GroupBox:AddToggle(Name, Info)
+                if type(Name) == "table" then
+                    Info = Name
+                    Name = nil
+                end
+
+                Info = Info or {}
+
                 local Toggle = {}
 
                 local State = Info.Default == true
                 local Disabled = Info.Disabled == true
-                local Boxed = false
                 local KeybindHook
 
                 local Accent = Color3.fromRGB(36, 96, 200)
+                local Off = Color3.fromRGB(40, 40, 40)
+                local BoxSize = 16
+                local Gap = 8
 
                 local ToggleFrame = Instance.new("Frame")
                 ToggleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -1230,16 +1240,40 @@ function Kortonic:CreateWindow(Info)
                 ToggleCorner.CornerRadius = UDim.new(0, 4)
                 ToggleCorner.Parent = ToggleFrame
 
-                local ToggleOutline = Instance.new("UIStroke")
-                ToggleOutline.Color = State and Color3.fromRGB(150, 150, 150) or Color3.fromRGB(120, 120, 120)
-                ToggleOutline.Parent = ToggleFrame
-
                 local TogglePadding = Instance.new("UIPadding")
-                TogglePadding.PaddingLeft = UDim.new(0, 8)
+                TogglePadding.PaddingLeft = UDim.new(0, 6)
                 TogglePadding.PaddingRight = UDim.new(0, 6)
                 TogglePadding.Parent = ToggleFrame
 
-                local TextLeft = Info.Icon and 24 or 0
+                local Box = Instance.new("Frame")
+                Box.AnchorPoint = Vector2.new(0, 0.5)
+                Box.BackgroundColor3 = State and Accent or Off
+                Box.BorderSizePixel = 0
+                Box.Position = UDim2.fromScale(0, 0.5)
+                Box.Size = UDim2.fromOffset(BoxSize, BoxSize)
+                Box.Parent = ToggleFrame
+
+                local BoxCorner = Instance.new("UICorner")
+                BoxCorner.CornerRadius = UDim.new(0, 4)
+                BoxCorner.Parent = Box
+
+                local BoxOutline = Instance.new("UIStroke")
+                BoxOutline.Color = Color3.fromRGB(120, 120, 120)
+                BoxOutline.Thickness = 1.5
+                BoxOutline.Parent = Box
+
+                local Check = Instance.new("ImageLabel")
+                Check.AnchorPoint = Vector2.new(0.5, 0.5)
+                Check.BackgroundTransparency = 1
+                Check.BorderSizePixel = 0
+                Check.Position = UDim2.fromScale(0.5, 0.5)
+                Check.Size = State and UDim2.fromOffset(12, 12) or UDim2.fromOffset(0, 0)
+                Check.Image = "rbxassetid://10709790644"
+                Check.ImageColor3 = Color3.fromRGB(255, 255, 255)
+                Check.ImageTransparency = State and 0 or 1
+                Check.Parent = Box
+
+                local TextLeft = BoxSize + Gap
                 local ToggleIcon
 
                 if Info.Icon then
@@ -1247,7 +1281,7 @@ function Kortonic:CreateWindow(Info)
                     ToggleIcon.AnchorPoint = Vector2.new(0, 0.5)
                     ToggleIcon.BackgroundTransparency = 1
                     ToggleIcon.BorderSizePixel = 0
-                    ToggleIcon.Position = UDim2.fromScale(0, 0.5)
+                    ToggleIcon.Position = UDim2.new(0, TextLeft, 0.5, 0)
                     ToggleIcon.Size = UDim2.fromOffset(18, 18)
                     ToggleIcon.Parent = ToggleFrame
 
@@ -1263,6 +1297,8 @@ function Kortonic:CreateWindow(Info)
                     else
                         ToggleIcon.Image = Info.Icon
                     end
+
+                    TextLeft = TextLeft + 18 + 6
                 end
 
                 local ToggleText = Instance.new("TextLabel")
@@ -1270,56 +1306,16 @@ function Kortonic:CreateWindow(Info)
                 ToggleText.BackgroundTransparency = 1
                 ToggleText.BorderSizePixel = 0
                 ToggleText.Position = UDim2.new(0, TextLeft, 0.5, 0)
-                ToggleText.Size = UDim2.new(1, -(40 + TextLeft), 0, 16)
+                ToggleText.Size = UDim2.new(1, -TextLeft, 0, 18)
                 ToggleText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                ToggleText.Text = Info.Text or "Toggle"
+                ToggleText.Text = Info.Text or Name or "Toggle"
                 ToggleText.TextColor3 = State and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
-                ToggleText.TextScaled = true
-                ToggleText.TextWrapped = true
+                ToggleText.TextSize = 15
+                ToggleText.TextTruncate = Enum.TextTruncate.AtEnd
                 ToggleText.RichText = true
                 ToggleText.TextXAlignment = Enum.TextXAlignment.Left
+                ToggleText.TextYAlignment = Enum.TextYAlignment.Center
                 ToggleText.Parent = ToggleFrame
-
-                local Track = Instance.new("Frame")
-                Track.AnchorPoint = Vector2.new(1, 0.5)
-                Track.BackgroundColor3 = State and Accent or Color3.fromRGB(40, 40, 40)
-                Track.BorderSizePixel = 0
-                Track.Position = UDim2.fromScale(1, 0.5)
-                Track.Size = UDim2.fromOffset(28, 15)
-                Track.Parent = ToggleFrame
-
-                local TrackCorner = Instance.new("UICorner")
-                TrackCorner.CornerRadius = UDim.new(1, 0)
-                TrackCorner.Parent = Track
-
-                local TrackOutline = Instance.new("UIStroke")
-                TrackOutline.Color = Color3.fromRGB(120, 120, 120)
-                TrackOutline.Thickness = 1.5
-                TrackOutline.Parent = Track
-
-                local Knob = Instance.new("Frame")
-                Knob.AnchorPoint = Vector2.new(0, 0.5)
-                Knob.BackgroundColor3 = Color3.fromRGB(215, 215, 215)
-                Knob.BorderSizePixel = 0
-                Knob.Position = State and UDim2.new(1, -13, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-                Knob.Size = UDim2.fromOffset(11, 11)
-                Knob.Parent = Track
-
-                local KnobCorner = Instance.new("UICorner")
-                KnobCorner.CornerRadius = UDim.new(1, 0)
-                KnobCorner.Parent = Knob
-
-                local Check = Instance.new("ImageLabel")
-                Check.AnchorPoint = Vector2.new(0.5, 0.5)
-                Check.BackgroundTransparency = 1
-                Check.BorderSizePixel = 0
-                Check.Position = UDim2.fromScale(0.5, 0.5)
-                Check.Size = State and UDim2.fromOffset(12, 12) or UDim2.fromOffset(0, 0)
-                Check.Image = "rbxassetid://10709790644"
-                Check.ImageColor3 = Color3.fromRGB(255, 255, 255)
-                Check.ImageTransparency = State and 0 or 1
-                Check.Visible = false
-                Check.Parent = Track
 
                 local ToggleBTN = Instance.new("TextButton")
                 ToggleBTN.BackgroundTransparency = 1
@@ -1329,42 +1325,13 @@ function Kortonic:CreateWindow(Info)
                 ToggleBTN.ZIndex = 2
                 ToggleBTN.Parent = ToggleFrame
 
-                local function SetBox(Enabled)
-                    Boxed = Enabled == true
-
-                    if Boxed then
-                        Track.Size = UDim2.fromOffset(16, 16)
-                        TrackCorner.CornerRadius = UDim.new(0, 4)
-                        Knob.Visible = false
-                        Check.Size = State and UDim2.fromOffset(12, 12) or UDim2.fromOffset(0, 0)
-                        Check.ImageTransparency = State and 0 or 1
-                        Check.Visible = true
-                    else
-                        Track.Size = UDim2.fromOffset(28, 15)
-                        TrackCorner.CornerRadius = UDim.new(1, 0)
-                        Check.Visible = false
-                        Knob.Position = State and UDim2.new(1, -13, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-                        Knob.Visible = true
-                    end
-                end
-
-                SetBox(Kortonic.BoxMode)
-
-                table.insert(Kortonic.Toggles, { Frame = ToggleFrame, SetBox = SetBox })
-
                 local function Render()
-                    if Boxed then
-                        Do.Tween(Check, {
-                            Size = State and UDim2.fromOffset(12, 12) or UDim2.fromOffset(0, 0),
-                            ImageTransparency = State and 0 or 1,
-                        }, 0.3)
-                    else
-                        Do.Tween(Knob, {
-                            Position = State and UDim2.new(1, -13, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
-                        }, 0.3)
-                    end
+                    Do.Tween(Check, {
+                        Size = State and UDim2.fromOffset(12, 12) or UDim2.fromOffset(0, 0),
+                        ImageTransparency = State and 0 or 1,
+                    }, 0.3)
 
-                    Do.Tween(Track, { BackgroundColor3 = State and Accent or Color3.fromRGB(40, 40, 40) }, 0.3)
+                    Do.Tween(Box, { BackgroundColor3 = State and Accent or Off }, 0.3)
                     Do.Tween(ToggleText, { TextColor3 = State and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200) }, 0.3)
                 end
 
@@ -1386,9 +1353,8 @@ function Kortonic:CreateWindow(Info)
                     local Alpha = Disabled and 0.5 or 0
 
                     ToggleText.TextTransparency = Alpha
-                    Track.BackgroundTransparency = Alpha
-                    TrackOutline.Transparency = Alpha
-                    Knob.BackgroundTransparency = Alpha
+                    Box.BackgroundTransparency = Alpha
+                    BoxOutline.Transparency = Alpha
 
                     if State then
                         Check.ImageTransparency = Alpha
@@ -1412,7 +1378,6 @@ function Kortonic:CreateWindow(Info)
                 end
 
                 function Toggle:SetValue(v, Silent) Set(v, Silent) end
-                function Toggle:GetValue() return State end
                 function Toggle:SetText(v) ToggleText.Text = v end
                 function Toggle:SetVisible(v) ToggleFrame.Visible = v == true end
 
@@ -1420,7 +1385,6 @@ function Kortonic:CreateWindow(Info)
 
                 function Toggle:AddKeybind(KInfo)
                     if Toggle.Keybind then
-                        warn("[Kortonic] This toggle already has a keybind")
                         return Toggle.Keybind
                     end
 
@@ -1457,8 +1421,8 @@ function Kortonic:CreateWindow(Info)
                     end
 
                     local function ParseMode(m)
-                        for _, Name in ipairs(Modes) do
-                            if tostring(m):lower() == Name:lower() then return Name end
+                        for _, ModeName in ipairs(Modes) do
+                            if tostring(m):lower() == ModeName:lower() then return ModeName end
                         end
 
                         return nil
@@ -1474,6 +1438,7 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.AutomaticSize = Enum.AutomaticSize.X
                     KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
                     KeyFrame.BorderSizePixel = 0
+                    KeyFrame.Position = UDim2.fromScale(1, 0.5)
                     KeyFrame.Size = UDim2.fromOffset(0, 18)
                     KeyFrame.ZIndex = 3
                     KeyFrame.Parent = ToggleFrame
@@ -1492,25 +1457,25 @@ function Kortonic:CreateWindow(Info)
                     KeyBtn.BackgroundTransparency = 1
                     KeyBtn.BorderSizePixel = 0
                     KeyBtn.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                    KeyBtn.Size = UDim2.fromOffset(0, 18)
+                    KeyBtn.Size = UDim2.new(0, 0, 1, 0)
                     KeyBtn.Text = Key
                     KeyBtn.TextColor3 = Color3.fromRGB(170, 170, 170)
                     KeyBtn.TextSize = 14
+                    KeyBtn.TextWrapped = false
+                    KeyBtn.TextXAlignment = Enum.TextXAlignment.Center
+                    KeyBtn.TextYAlignment = Enum.TextYAlignment.Center
                     KeyBtn.ZIndex = 4
                     KeyBtn.Parent = KeyFrame
 
                     local KeyPadding = Instance.new("UIPadding")
-                    KeyPadding.PaddingLeft = UDim.new(0, 6)
-                    KeyPadding.PaddingRight = UDim.new(0, 6)
+                    KeyPadding.PaddingLeft = UDim.new(0, 7)
+                    KeyPadding.PaddingRight = UDim.new(0, 7)
                     KeyPadding.Parent = KeyBtn
 
                     local function Layout()
-                        local TrackW = Track.Size.X.Offset
-                        KeyFrame.Position = UDim2.new(1, -(TrackW + 8), 0.5, 0)
-                        ToggleText.Size = UDim2.new(1, -(TextLeft + TrackW + KeyFrame.AbsoluteSize.X + 16), 0, 16)
+                        ToggleText.Size = UDim2.new(1, -(TextLeft + KeyFrame.AbsoluteSize.X + 8), 0, 18)
                     end
 
-                    table.insert(Connection, Track:GetPropertyChangedSignal("Size"):Connect(Layout))
                     table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
                     Layout()
 
@@ -1651,8 +1616,8 @@ function Kortonic:CreateWindow(Info)
                         MenuLayout.Padding = UDim.new(0, 2)
                         MenuLayout.Parent = Menu
 
-                        for Index, Name in ipairs(Modes) do
-                            local Selected = Name == Mode
+                        for Index, ModeName in ipairs(Modes) do
+                            local Selected = ModeName == Mode
 
                             local Row = Instance.new("TextButton")
                             Row.AutoButtonColor = false
@@ -1662,10 +1627,11 @@ function Kortonic:CreateWindow(Info)
                             Row.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                             Row.LayoutOrder = Index
                             Row.Size = UDim2.new(1, 0, 0, 22)
-                            Row.Text = Name
+                            Row.Text = ModeName
                             Row.TextColor3 = Selected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
                             Row.TextSize = 14
                             Row.TextXAlignment = Enum.TextXAlignment.Left
+                            Row.TextYAlignment = Enum.TextYAlignment.Center
                             Row.ZIndex = 52
                             Row.Parent = Menu
 
@@ -1678,15 +1644,15 @@ function Kortonic:CreateWindow(Info)
                             RowPadding.Parent = Row
 
                             Row.MouseEnter:Connect(function()
-                                if Name ~= Mode then Do.Tween(Row, { BackgroundTransparency = 0.9 }, 0.2) end
+                                if ModeName ~= Mode then Do.Tween(Row, { BackgroundTransparency = 0.9 }, 0.2) end
                             end)
 
                             Row.MouseLeave:Connect(function()
-                                if Name ~= Mode then Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2) end
+                                if ModeName ~= Mode then Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2) end
                             end)
 
                             Row.Activated:Connect(function()
-                                SetMode(Name)
+                                SetMode(ModeName)
                                 CloseMenu()
                             end)
                         end
@@ -1716,23 +1682,23 @@ function Kortonic:CreateWindow(Info)
 
                     table.insert(Connection, InputService.InputBegan:Connect(function(Input, Processed)
                         if Picking then
-                            local Name
+                            local KeyName
 
                             if Input.UserInputType == Enum.UserInputType.Keyboard then
                                 local Cancel = Input.KeyCode == Enum.KeyCode.Escape or Input.KeyCode == Enum.KeyCode.Backspace
-                                Name = Cancel and "None" or Input.KeyCode.Name
+                                KeyName = Cancel and "None" or Input.KeyCode.Name
                             elseif MouseNames[Input.UserInputType] then
                                 if Hovering and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.MouseButton2) then
                                     return
                                 end
 
-                                Name = MouseNames[Input.UserInputType]
+                                KeyName = MouseNames[Input.UserInputType]
                             else
                                 return
                             end
 
                             Picking = false
-                            SetKey(Name)
+                            SetKey(KeyName)
                             return
                         end
 
@@ -1770,6 +1736,15 @@ function Kortonic:CreateWindow(Info)
                     Toggle.Keybind = Keybind
 
                     return Keybind
+                end
+
+                if Name then
+                    Kortonic.Toggles[Name] = Toggle
+                    Kortonic[Name] = Toggle
+                end
+
+                if State and Info.Callback then
+                    task.defer(Info.Callback, State)
                 end
 
                 return Toggle
@@ -3979,111 +3954,88 @@ function Kortonic:CreateWindow(Info)
 
             function GroupBox:AddDivider(Info)
                 local Divider = {}
-                local text = Info
+
+                local Label = Info
+                if type(Info) == "table" then
+                    Label = Info.Text
+                end
+                Label = Label or ""
+
+                local LineColor = Color3.fromRGB(70, 70, 70)
+                local Gap = 8
 
                 local DividerFrame = Instance.new("Frame")
                 DividerFrame.BackgroundTransparency = 1
                 DividerFrame.BorderSizePixel = 0
-                DividerFrame.Size = UDim2.new(1, -20, 0, 16)
+                DividerFrame.Size = UDim2.new(1, 0, 0, Label ~= "" and 16 or 8)
                 DividerFrame.Parent = Content
 
-                local DividerContent = Instance.new("Frame")
-                DividerContent.BackgroundTransparency = 1
-                DividerContent.BorderSizePixel = 0
-                DividerContent.Position = UDim2.fromOffset(0, 8)
-                DividerContent.Size = UDim2.new(1, 0, 0, 0)
-                DividerContent.Parent = DividerFrame
+                local SideLeft = Instance.new("Frame")
+                SideLeft.AnchorPoint = Vector2.new(0, 0.5)
+                SideLeft.BackgroundColor3 = LineColor
+                SideLeft.BorderSizePixel = 0
+                SideLeft.Position = UDim2.fromScale(0, 0.5)
+                SideLeft.Size = UDim2.new(1, 0, 0, 1)
+                SideLeft.Parent = DividerFrame
+
+                local SideRight = Instance.new("Frame")
+                SideRight.AnchorPoint = Vector2.new(1, 0.5)
+                SideRight.BackgroundColor3 = LineColor
+                SideRight.BorderSizePixel = 0
+                SideRight.Position = UDim2.fromScale(1, 0.5)
+                SideRight.Size = UDim2.new(0, 0, 0, 1)
+                SideRight.Visible = false
+                SideRight.Parent = DividerFrame
 
                 local Text = Instance.new("TextLabel")
                 Text.AnchorPoint = Vector2.new(0.5, 0.5)
-                Text.Position = UDim2.fromScale(0.5, 0.5)
                 Text.AutomaticSize = Enum.AutomaticSize.X
                 Text.BackgroundTransparency = 1
                 Text.BorderSizePixel = 0
-                Text.Size = UDim2.new(0, 0, 0, 13)
-                Text.Text = text
+                Text.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+                Text.Position = UDim2.fromScale(0.5, 0.5)
+                Text.RichText = true
+                Text.Size = UDim2.new(0, 0, 1, 0)
+                Text.Text = Label
                 Text.TextColor3 = Color3.fromRGB(255, 255, 255)
-                Text.TextScaled = true
-                Text.TextSize = 13
+                Text.TextSize = 14
+                Text.TextTransparency = 0.3
                 Text.TextXAlignment = Enum.TextXAlignment.Center
+                Text.TextYAlignment = Enum.TextYAlignment.Center
+                Text.Visible = Label ~= ""
                 Text.ZIndex = 2
-                Text.Parent = DividerContent
-
-                local SideLeft = Instance.new("Frame")
-                SideLeft.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-                SideLeft.BackgroundTransparency = 1
-                SideLeft.BorderSizePixel = 0
-                SideLeft.AnchorPoint = Vector2.new(0, 0.5)
-                SideLeft.Position = UDim2.new(0, 0, 0.5, 0)
-                SideLeft.Size = UDim2.new(0, 0, 0, 5)
-                SideLeft.Parent = DividerContent
-
-                local SideLeftCorner = Instance.new("UICorner")
-                SideLeftCorner.CornerRadius = UDim.new(0, 16)
-                SideLeftCorner.Parent = SideLeft
-
-                local SideLeftOutline = Instance.new("UIStroke")
-                SideLeftOutline.Color = Color3.fromRGB(120, 120, 120)
-                SideLeftOutline.Parent = SideLeft
-
-                local SideRight = Instance.new("Frame")
-                SideRight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-                SideRight.BackgroundTransparency = 1
-                SideRight.BorderSizePixel = 0
-                SideRight.AnchorPoint = Vector2.new(1, 0.5)
-                SideRight.Position = UDim2.new(1, 0, 0.5, 0)
-                SideRight.Size = UDim2.new(0, 0, 0, 5)
-                SideRight.Parent = DividerContent
-
-                local SideRightCorner = Instance.new("UICorner")
-                SideRightCorner.CornerRadius = UDim.new(0, 16)
-                SideRightCorner.Parent = SideRight
-
-                local SideRightOutline = Instance.new("UIStroke")
-                SideRightOutline.Color = Color3.fromRGB(120, 120, 120)
-                SideRightOutline.Parent = SideRight
+                Text.Parent = DividerFrame
 
                 local function UpdateLines()
                     local HasText = Text.Text ~= ""
-                    local TextWidth = Text.AbsoluteSize.X
-                    local TotalWidth = DividerContent.AbsoluteSize.X
-                    local Gap = HasText and 4 or 0
+
+                    Text.Visible = HasText
+                    DividerFrame.Size = UDim2.new(1, 0, 0, HasText and 16 or 8)
 
                     if HasText then
-                        local Width = math.max(0, (TotalWidth - TextWidth - Gap * 2) / 2)
+                        local Width = math.max(0, (DividerFrame.AbsoluteSize.X - Text.AbsoluteSize.X) / 2 - Gap)
 
-                        SideLeft.Size = UDim2.new(0, Width, 0, 3)
-                        SideRight.Size = UDim2.new(0, Width, 0, 3)
-
+                        SideLeft.Size = UDim2.new(0, Width, 0, 1)
+                        SideRight.Size = UDim2.new(0, Width, 0, 1)
                         SideRight.Visible = true
-                        Text.Visible = true
-                        SideLeft.BackgroundTransparency = 1
-                        SideRight.BackgroundTransparency = 1
-                        SideLeftOutline.Transparency = 0
-                        SideRightOutline.Transparency = 0
                     else
-                        SideLeft.Position = UDim2.fromScale(0, 0.5)
-                        SideLeft.Size = UDim2.new(1, 0, 0, 3)
+                        SideLeft.Size = UDim2.new(1, 0, 0, 1)
                         SideRight.Visible = false
-                        Text.Visible = false
-
-                        SideLeft.BackgroundTransparency = 1
-                        SideLeftOutline.Transparency = 0
                     end
                 end
 
-                Text:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLines)
-                DividerContent:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLines)
-                Text:GetPropertyChangedSignal("Text"):Connect(UpdateLines)
+                table.insert(Connection, Text:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLines))
+                table.insert(Connection, DividerFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLines))
+                table.insert(Connection, Text:GetPropertyChangedSignal("Text"):Connect(UpdateLines))
 
                 UpdateLines()
 
                 function Divider:SetText(v)
-                    Text.Text = v
+                    Text.Text = v or ""
                 end
 
                 function Divider:SetVisible(v)
-                    DividerFrame.Visible = v
+                    DividerFrame.Visible = v == true
                 end
 
                 return Divider
@@ -4459,16 +4411,6 @@ function Kortonic:CreateWindow(Info)
         end
 
         return Notification
-    end
-
-    function Window:BoxToggles(v)
-        Kortonic.BoxMode = v == true
-
-        for _, Entry in ipairs(Kortonic.Toggles) do
-            if Entry.Frame.Parent then
-                Entry.SetBox(Kortonic.BoxMode)
-            end
-        end
     end
 
     return Window
