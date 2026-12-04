@@ -4058,6 +4058,10 @@ function Kortonic:CreateWindow(Info)
             SelectedTab.BackgroundTransparency = 0.8
         end))
 
+		if not SelectedTab then
+			Tab:SetActive()
+		end
+
         return Tab
     end
 
