@@ -2073,10 +2073,10 @@ function Kortonic:CreateWindow(Info)
                     LabelText.Size = UDim2.new(1, 0, 0, math.ceil(Bounds.Y) + 4)
                 end
 
-                local SizeConnection
+                local _SizeConnection
                 if Label.DoesWrap then
                     local LastWidth = LabelText.AbsoluteSize.X
-                    SizeConnection = LabelText:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                    _SizeConnection = LabelText:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
                         if LabelText.AbsoluteSize.X == LastWidth then
                             return
                         end
