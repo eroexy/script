@@ -1584,9 +1584,13 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
                     KeyFrame.BorderSizePixel = 0
                     KeyFrame.Position = UDim2.fromScale(1, 0.5)
-                    KeyFrame.Size = UDim2.fromOffset(0, 18)
+                    KeyFrame.Size = UDim2.fromOffset(0, 20)
                     KeyFrame.ZIndex = 3
                     KeyFrame.Parent = ToggleFrame
+
+					local KeyConstraint = Instance.new("UISizeConstraint")
+					KeyConstraint.MinSize = Vector2.new(28, 20)
+					KeyConstraint.Parent = KeyFrame
 
                     local KeyCorner = Instance.new("UICorner")
                     KeyCorner.CornerRadius = UDim.new(0, 4)
@@ -1613,8 +1617,8 @@ function Kortonic:CreateWindow(Info)
                     KeyBtn.Parent = KeyFrame
 
                     local KeyPadding = Instance.new("UIPadding")
-                    KeyPadding.PaddingLeft = UDim.new(0, 7)
-                    KeyPadding.PaddingRight = UDim.new(0, 7)
+                    KeyPadding.PaddingLeft = UDim.new(0, 6)
+                    KeyPadding.PaddingRight = UDim.new(0, 6)
                     KeyPadding.Parent = KeyBtn
 
                     local function Layout()
@@ -2374,9 +2378,13 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
                     KeyFrame.BorderSizePixel = 0
                     KeyFrame.Position = UDim2.fromScale(1, 0.5)
-                    KeyFrame.Size = UDim2.fromOffset(0, 18)
+                    KeyFrame.Size = UDim2.fromOffset(0, 20)
                     KeyFrame.ZIndex = 3
                     KeyFrame.Parent = LabelFrame
+
+					local KeyConstraint = Instance.new("UISizeConstraint")
+					KeyConstraint.MinSize = Vector2.new(28, 20)
+					KeyConstraint.Parent = KeyFrame
 
                     local KeyCorner = Instance.new("UICorner")
                     KeyCorner.CornerRadius = UDim.new(0, 4)
@@ -2403,8 +2411,8 @@ function Kortonic:CreateWindow(Info)
                     KeyBtn.Parent = KeyFrame
 
                     local KeyPadding = Instance.new("UIPadding")
-                    KeyPadding.PaddingLeft = UDim.new(0, 7)
-                    KeyPadding.PaddingRight = UDim.new(0, 7)
+                    KeyPadding.PaddingLeft = UDim.new(0, 6)
+                    KeyPadding.PaddingRight = UDim.new(0, 6)
                     KeyPadding.Parent = KeyBtn
 
                     local function Layout()
