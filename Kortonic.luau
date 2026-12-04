@@ -8,7 +8,6 @@ local TextService = game:GetService("TextService")
 
 local Player = Players.LocalPlayer
 
-local SG
 local Kortonic = {}
 local Connection = {}
 local Do = {}
@@ -151,7 +150,7 @@ function Kortonic:CreateWindow(Info)
     Kortonic.Toggles = {}
     Kortonic.BoxMode = false
 
-    SG = Instance.new("ScreenGui", game.CoreGui)
+    local SG = Instance.new("ScreenGui", game.CoreGui)
     SG.Name = "Kortonic"
     SG.IgnoreGuiInset = true
     SG.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
