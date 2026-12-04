@@ -2017,10 +2017,9 @@ function Kortonic:CreateWindow(Info)
                 LabelCorner.CornerRadius = UDim.new(0, 4)
                 LabelCorner.Parent = LabelFrame
 
-                local LabelOutline = Instance.new("UIStroke")
-                LabelOutline.Color = Color3.fromRGB(120, 120, 120)
-                LabelOutline.Enabled = Info.Outline ~= false
-                LabelOutline.Parent = LabelFrame
+                -- local LabelOutline = Instance.new("UIStroke")
+                -- LabelOutline.Color = Color3.fromRGB(120, 120, 120)
+                -- LabelOutline.Parent = LabelFrame
 
                 local LabelPadding = Instance.new("UIPadding")
                 LabelPadding.PaddingTop = UDim.new(0, 3)
