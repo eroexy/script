@@ -170,11 +170,11 @@ function Kortonic:SaveConfig()
 
     for Name, Toggle in pairs(self.Toggles) do
         Data.Toggles[Name] = Toggle:GetValue()
-
-        if Toggle.Keybind then
-            Data.Keybinds[Name] = { Key = Toggle.Keybind.Value, Mode = Toggle.Keybind.Mode }
-        end
     end
+
+	for Name, Bind in pairs(self.Keybinds) do
+	    Data.Keybinds[Name] = { Key = Bind.Value, Mode = Bind.Mode }
+	end
 
     for Name, Dropdown in pairs(self.Dropdowns) do
         if not Dropdown.IsPlayer then
@@ -222,12 +222,12 @@ function Kortonic:LoadConfig()
     end
 
     for Name, Bind in pairs(Data.Keybinds or {}) do
-        local Toggle = self.Toggles[Name]
-        if Toggle and Toggle.Keybind and type(Bind) == "table" then
-            Toggle.Keybind:SetValue(Bind.Key)
-            Toggle.Keybind:SetMode(Bind.Mode)
-        end
-    end
+	    local Keybind = self.Keybinds[Name]
+	    if Keybind and type(Bind) == "table" then
+	        Keybind:SetValue(Bind.Key)
+	        Keybind:SetMode(Bind.Mode)
+	    end
+	end
 
     for Name, Value in pairs(Data.Dropdowns or {}) do
         local Dropdown = self.Dropdowns[Name]
@@ -1623,6 +1623,15 @@ function Kortonic:CreateWindow(Info)
 
                     Key = Parse(KInfo.Default)
                     Mode = ParseMode(KInfo.Mode) or "Toggle"
+
+					local Saved = Kortonic:GetSaved()
+					local SavedBind = Name and Saved and Saved.Keybinds and Saved.Keybinds[Name]
+					
+					if type(SavedBind) == "table" then
+					    Key = Parse(SavedBind.Key)
+					    Mode = ParseMode(SavedBind.Mode) or Mode
+					end
+
                     Keybind.Value = Key
                     Keybind.Mode = Mode
 
@@ -2419,7 +2428,15 @@ function Kortonic:CreateWindow(Info)
 			
 			        Key = Parse(KInfo.Default)
 			        Mode = ParseMode(KInfo.Mode) or "Toggle"
-			
+
+					local Saved = Kortonic:GetSaved()
+					local SavedBind = Name and Saved and Saved.Keybinds and Saved.Keybinds[Name]
+					
+					if type(SavedBind) == "table" then
+					    Key = Parse(SavedBind.Key)
+					    Mode = ParseMode(SavedBind.Mode) or Mode
+					end
+
 			        Keybind.Value = Key
 			        Keybind.Mode = Mode
 			
