@@ -4092,9 +4092,8 @@ function Kortonic:CreateWindow(Info)
                 local Dragging = false
 
                 local function Round(v)
-                    local m = 10 ^ Rounding
-                    return math.floor(v * m + 0.5) / m
-                end
+				    return tonumber(string.format("%." .. Rounding .. "f", v))
+				end
 
                 local Value = Round(math.clamp(Info.Default or Min, Min, Max))
                 Slider.Value = Value
@@ -4104,9 +4103,14 @@ function Kortonic:CreateWindow(Info)
                     return math.clamp((Value - Min) / (Max - Min), 0, 1)
                 end
 
-                local function Fmt(v)
-				    local str = string.format("%." .. Rounding .. "f", v)
-				    return (str:gsub("%.?0+$", ""))
+				local function Fmt(v)
+				    local str = tostring(Round(v))
+				
+				    if str:find("%.") then
+				        str = str:gsub("0+$", ""):gsub("%.$", "")
+				    end
+				
+				    return str
 				end
 
                 local SliderFrame = Instance.new("Frame")
@@ -4187,13 +4191,16 @@ function Kortonic:CreateWindow(Info)
                 Hit.Parent = Bar
 
                 local function UpdateText()
-				    local str = Prefix .. Fmt(Value) .. Suffix
-				    if not HideMax then
-				        str = str .. "/" .. Prefix .. Fmt(Max) .. Suffix
-				    end
+				    local str
+				
 				    if Compact then
-				        str = Label .. ": " .. str
+				        str = Label .. ": " .. Prefix .. Fmt(Value) .. Suffix
+				    elseif HideMax then
+				        str = Prefix .. Fmt(Value) .. Suffix
+				    else
+				        str = Prefix .. Fmt(Value) .. Suffix .. "/" .. Prefix .. Fmt(Max) .. Suffix
 				    end
+				
 				    ValueText.Text = str
 				end
 
