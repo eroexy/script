@@ -24,6 +24,7 @@ Kortonic.Config = {
 Kortonic.Toggles = {}
 Kortonic.Dropdowns = {}
 Kortonic.Inputs = {}
+Kortonic.Keybinds = {}
 Kortonic.Sliders = {}
 
 local Accent = Color3.fromRGB(36, 96, 200)
