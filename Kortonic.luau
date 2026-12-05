@@ -1576,6 +1576,11 @@ function Kortonic:CreateWindow(Info)
                         return Toggle.Keybind
                     end
 
+					if type(Name) == "table" then
+	                    KInfo = Name
+	                    Name = nil
+	                end
+
                     KInfo = KInfo or {}
 
                     local Keybind = {}
@@ -1933,6 +1938,11 @@ function Kortonic:CreateWindow(Info)
                     end
 
                     Toggle.Keybind = Keybind
+
+	                if Name then
+	                    Kortonic.Keybinds[Name] = Keybind
+	                    Kortonic[Name] = Keybind
+	                end
 
                     return Keybind
                 end
@@ -2357,10 +2367,15 @@ function Kortonic:CreateWindow(Info)
 			        Kortonic.Labels[Data.Idx] = Label
 			    end
 			
-			    function Label:AddKeybind(KInfo)
+			    function Label:AddKeybind(Name, KInfo)
 			        if Label.Keybind then
 			            return Label.Keybind
 			        end
+
+					if type(Name) == "table" then
+	                    KInfo = Name
+	                    Name = nil
+	                end
 			
 			        KInfo = KInfo or {}
 			
@@ -2760,6 +2775,11 @@ function Kortonic:CreateWindow(Info)
 			        end
 			
 			        Label.Keybind = Keybind
+
+	                if Name then
+	                    Kortonic.Keybinds[Name] = Keybind
+	                    Kortonic[Name] = Keybind
+	                end
 			
 			        return Keybind
 			    end
