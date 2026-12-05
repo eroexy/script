@@ -1736,9 +1736,9 @@ function Kortonic:CreateWindow(Info)
                             Apply(not Current())
                         elseif Mode == "Hold" then
                             Apply(true)
-                        elseif Mode == "Press" and Sync and not Disabled then
-                            Set(not State)
-                        end
+                        elseif Mode == "Press" then
+						    FireCallback(true)
+						end
                     end
 
                     local function Matches(Input)
