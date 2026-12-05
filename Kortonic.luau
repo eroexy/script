@@ -4186,15 +4186,15 @@ function Kortonic:CreateWindow(Info)
                 Hit.Parent = Bar
 
                 local function UpdateText()
-                    local str = Prefix .. Fmt(Value) .. Suffix
-                    if not HideMax then
-                        str = str .. "/" .. Prefix .. Fmt(Max) .. Suffix
-                    end
-                    if Compact then
-                        str = Label .. ": " .. str
-                    end
-                    ValueText.Text = str
-                end
+				    local str = Prefix .. Fmt(Value) .. Suffix
+				    if not HideMax then
+				        str = str .. "/" .. Prefix .. math.floor(Max) .. Suffix
+				    end
+				    if Compact then
+				        str = Label .. ": " .. str
+				    end
+				    ValueText.Text = str
+				end
 
                 local function ApplyDisabled()
                     local a = Disabled and 0.5 or 0
