@@ -2258,7 +2258,7 @@ function Kortonic:CreateWindow(Info)
                 local LabelFrame = Instance.new("Frame")
                 LabelFrame.BackgroundTransparency = 1
                 LabelFrame.BorderSizePixel = 0
-                LabelFrame.Size = UDim2.new(1, 0, 0, 18)
+                LabelFrame.Size = UDim2.new(1, 0, 0, 24)
                 LabelFrame.Visible = Label.Visible
                 LabelFrame.Parent = Content
 
