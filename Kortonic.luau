@@ -1294,6 +1294,8 @@ function Kortonic:CreateWindow(Info)
             ContentPadding.PaddingBottom = UDim.new(0, ContentLayout.AbsoluteContentSize.Y > 0 and 6 or 0)
             ContentPadding.PaddingLeft = UDim.new(0, 6)
             ContentPadding.PaddingRight = UDim.new(0, 6)
+			ContentPadding.PaddingTop = UDim.new(0, 2)
+            ContentPadding.PaddingBottom = UDim.new(0, 2)
             ContentPadding.Parent = Content
 
             local Arrow = Instance.new("ImageLabel")
