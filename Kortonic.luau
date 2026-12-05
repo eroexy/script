@@ -1572,389 +1572,432 @@ function Kortonic:CreateWindow(Info)
                 Toggle.Keybind = nil
 
                 function Toggle:AddKeybind(KInfo)
-                    if Toggle.Keybind then
-                        return Toggle.Keybind
-                    end
-
-					if type(Name) == "table" then
-	                    KInfo = Name
-	                    Name = nil
-	                end
-
-                    KInfo = KInfo or {}
-
-                    local Keybind = {}
-                    local Modes = { "Always", "Toggle", "Hold", "Press" }
-                    local MouseNames = {
-                        [Enum.UserInputType.MouseButton1] = "MB1",
-                        [Enum.UserInputType.MouseButton2] = "MB2",
-                        [Enum.UserInputType.MouseButton3] = "MB3",
-                    }
-
-                    local Sync = KInfo.SyncToggleState == true
-                    local Picking, Hovering = false, false
-                    local Active = false
-                    local Key, Mode = "None", "Toggle"
-                    local ClickedFuncs, ChangedFuncs = {}, {}
-                    local CloseMenu
-
-                    local function Parse(v)
-                        if typeof(v) == "EnumItem" then
-                            local T = tostring(v.EnumType)
-                            if T == "KeyCode" then return v.Name end
-                            if T == "UserInputType" then return MouseNames[v] or "None" end
-                        elseif type(v) == "string" then
-                            if v:upper():match("^MB[123]$") then return v:upper() end
-
-                            local Ok, KC = pcall(function() return Enum.KeyCode[v] end)
-                            if Ok and KC then return KC.Name end
-                        end
-
-                        return "None"
-                    end
-
-                    local function ParseMode(m)
-                        for _, ModeName in ipairs(Modes) do
-                            if tostring(m):lower() == ModeName:lower() then return ModeName end
-                        end
-
-                        return nil
-                    end
-
-                    Key = Parse(KInfo.Default)
-                    Mode = ParseMode(KInfo.Mode) or "Toggle"
-
-					local Saved = Kortonic:GetSaved()
-					local SavedBind = Name and Saved and Saved.Keybinds and Saved.Keybinds[Name]
-					
-					if type(SavedBind) == "table" then
-					    Key = Parse(SavedBind.Key)
-					    Mode = ParseMode(SavedBind.Mode) or Mode
-					end
-
-                    Keybind.Value = Key
-                    Keybind.Mode = Mode
-
-                    local KeyFrame = Instance.new("Frame")
-                    KeyFrame.AnchorPoint = Vector2.new(1, 0.5)
-                    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
-                    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-                    KeyFrame.BorderSizePixel = 0
-                    KeyFrame.Position = UDim2.fromScale(1, 0.5)
-                    KeyFrame.Size = UDim2.fromOffset(0, 20)
-                    KeyFrame.ZIndex = 3
-                    KeyFrame.Parent = ToggleFrame
-
-					local KeyConstraint = Instance.new("UISizeConstraint")
-					KeyConstraint.MinSize = Vector2.new(20, 20)
-					KeyConstraint.Parent = KeyFrame
-
-					local KeyLayout = Instance.new("UIListLayout")
-					KeyLayout.FillDirection = Enum.FillDirection.Horizontal
-					KeyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-					KeyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-					KeyLayout.Parent = KeyFrame
-
-                    local KeyCorner = Instance.new("UICorner")
-                    KeyCorner.CornerRadius = UDim.new(0, 4)
-                    KeyCorner.Parent = KeyFrame
-
-                    local KeyStroke = Instance.new("UIStroke")
-                    KeyStroke.Color = Color3.fromRGB(120, 120, 120)
-                    KeyStroke.Parent = KeyFrame
-
-                    local KeyBtn = Instance.new("TextButton")
-                    KeyBtn.AutomaticSize = Enum.AutomaticSize.X
-                    KeyBtn.AutoButtonColor = false
-                    KeyBtn.BackgroundTransparency = 1
-                    KeyBtn.BorderSizePixel = 0
-                    KeyBtn.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                    KeyBtn.Size = UDim2.new(0, 0, 1, 0)
-                    KeyBtn.Text = Key
-                    KeyBtn.TextColor3 = Color3.fromRGB(170, 170, 170)
-                    KeyBtn.TextSize = 14
-                    KeyBtn.TextWrapped = false
-                    KeyBtn.TextXAlignment = Enum.TextXAlignment.Center
-                    KeyBtn.TextYAlignment = Enum.TextYAlignment.Center
-                    KeyBtn.ZIndex = 4
-                    KeyBtn.Parent = KeyFrame
-
-                    local KeyPadding = Instance.new("UIPadding")
-                    KeyPadding.PaddingLeft = UDim.new(0, 6)
-                    KeyPadding.PaddingRight = UDim.new(0, 6)
-                    KeyPadding.Parent = KeyBtn
-
-                    local function Layout()
-                        ToggleText.Size = UDim2.new(1, -(TextLeft + KeyFrame.AbsoluteSize.X + 8), 0, 18)
-                    end
-
-                    table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
-                    Layout()
-
-                    local function Display()
-                        KeyBtn.Text = Picking and "..." or Key
-                        Do.Tween(KeyBtn, { TextColor3 = Picking and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 170) }, 0.25)
-                        Do.Tween(KeyStroke, { Color = Picking and Accent or Color3.fromRGB(120, 120, 120) }, 0.25)
-                    end
-
-                    local function Current()
-                        return Sync and State or Active
-                    end
-
-                    local function FireCallback(v)
-                        if KInfo.Callback then
-                            task.spawn(KInfo.Callback, v)
-                        end
-                    end
-
-                    local function Apply(v)
-                        if Sync then
-                            if not Disabled then Set(v) end
-                        elseif Active ~= v then
-                            Active = v
-                            FireCallback(v)
-                        end
-                    end
-
-                    if Sync then
-                        KeybindHook = FireCallback
-                    end
-
-                    local function FireChanged()
-                        Kortonic:QueueSave()
-                        if KInfo.ChangedCallback then
-                            task.spawn(KInfo.ChangedCallback, Key, Mode)
-                        end
-
-                        for _, Func in ipairs(ChangedFuncs) do
-                            task.spawn(Func, Key, Mode)
-                        end
-                    end
-
-                    local function Pressed()
-                        if KInfo.Clicked then
-                            task.spawn(KInfo.Clicked)
-                        end
-
-                        for _, Func in ipairs(ClickedFuncs) do
-                            task.spawn(Func)
-                        end
-
-                        if Mode == "Toggle" then
-                            Apply(not Current())
-                        elseif Mode == "Hold" then
-                            Apply(true)
-                        elseif Mode == "Press" then
-						    FireCallback(true)
-						end
-                    end
-
-                    local function Matches(Input)
-                        if Key == "None" then return false end
-
-                        if Input.UserInputType == Enum.UserInputType.Keyboard then
-                            return Input.KeyCode.Name == Key
-                        end
-
-                        return MouseNames[Input.UserInputType] == Key
-                    end
-
-                    local function SetKey(NewKey, Silent)
-                        Key = Parse(NewKey)
-                        Keybind.Value = Key
-                        Display()
-
-                        if not Silent then FireChanged() end
-                    end
-
-                    local function SetMode(NewMode, Silent)
-                        NewMode = ParseMode(NewMode)
-                        if not NewMode or NewMode == Mode then return end
-
-                        local Old = Mode
-                        Mode = NewMode
-                        Keybind.Mode = Mode
-
-                        if Mode == "Always" then
-                            Apply(true)
-                        elseif Old == "Always" then
-                            Apply(false)
-                        end
-
-                        if not Silent then FireChanged() end
-                    end
-
-                    local function OpenMenu()
-                        if CloseMenu then return end
-
-                        local Overlay = Instance.new("TextButton")
-                        Overlay.AutoButtonColor = false
-                        Overlay.BackgroundTransparency = 1
-                        Overlay.BorderSizePixel = 0
-                        Overlay.Size = UDim2.fromScale(1, 1)
-                        Overlay.Text = ""
-                        Overlay.ZIndex = 50
-                        Overlay.Parent = SG
-
-                        local Origin = Overlay.AbsolutePosition
-
-                        local Menu = Instance.new("Frame")
-                        Menu.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-                        Menu.BorderSizePixel = 0
-                        Menu.Position = UDim2.fromOffset(
-                            KeyFrame.AbsolutePosition.X + KeyFrame.AbsoluteSize.X - 90 - Origin.X,
-                            KeyFrame.AbsolutePosition.Y + KeyFrame.AbsoluteSize.Y + 4 - Origin.Y
-                        )
-                        Menu.Size = UDim2.fromOffset(90, #Modes * 22 + (#Modes - 1) * 2 + 8)
-                        Menu.ZIndex = 51
-                        Menu.Parent = Overlay
-
-                        local MenuCorner = Instance.new("UICorner")
-                        MenuCorner.CornerRadius = UDim.new(0, 4)
-                        MenuCorner.Parent = Menu
-
-                        local MenuStroke = Instance.new("UIStroke")
-                        MenuStroke.Color = Color3.fromRGB(120, 120, 120)
-                        MenuStroke.Parent = Menu
-
-                        local MenuPadding = Instance.new("UIPadding")
-                        MenuPadding.PaddingTop = UDim.new(0, 4)
-                        MenuPadding.PaddingBottom = UDim.new(0, 4)
-                        MenuPadding.PaddingLeft = UDim.new(0, 4)
-                        MenuPadding.PaddingRight = UDim.new(0, 4)
-                        MenuPadding.Parent = Menu
-
-                        local MenuLayout = Instance.new("UIListLayout")
-                        MenuLayout.SortOrder = Enum.SortOrder.LayoutOrder
-                        MenuLayout.Padding = UDim.new(0, 2)
-                        MenuLayout.Parent = Menu
-
-                        for Index, ModeName in ipairs(Modes) do
-                            local Selected = ModeName == Mode
-
-                            local Row = Instance.new("TextButton")
-                            Row.AutoButtonColor = false
-                            Row.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
-                            Row.BackgroundTransparency = Selected and 0.8 or 1
-                            Row.BorderSizePixel = 0
-                            Row.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                            Row.LayoutOrder = Index
-                            Row.Size = UDim2.new(1, 0, 0, 22)
-                            Row.Text = ModeName
-                            Row.TextColor3 = Selected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
-                            Row.TextSize = 14
-                            Row.TextXAlignment = Enum.TextXAlignment.Left
-                            Row.TextYAlignment = Enum.TextYAlignment.Center
-                            Row.ZIndex = 52
-                            Row.Parent = Menu
-
-                            local RowCorner = Instance.new("UICorner")
-                            RowCorner.CornerRadius = UDim.new(0, 4)
-                            RowCorner.Parent = Row
-
-                            local RowPadding = Instance.new("UIPadding")
-                            RowPadding.PaddingLeft = UDim.new(0, 8)
-                            RowPadding.Parent = Row
-
-                            Row.MouseEnter:Connect(function()
-                                if ModeName ~= Mode then Do.Tween(Row, { BackgroundTransparency = 0.9 }, 0.2) end
-                            end)
-
-                            Row.MouseLeave:Connect(function()
-                                if ModeName ~= Mode then Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2) end
-                            end)
-
-                            Row.Activated:Connect(function()
-                                SetMode(ModeName)
-                                CloseMenu()
-                            end)
-                        end
-
-                        CloseMenu = function()
-                            CloseMenu = nil
-                            Overlay:Destroy()
-                        end
-
-                        Overlay.Activated:Connect(function() CloseMenu() end)
-                        Overlay.MouseButton2Click:Connect(function() CloseMenu() end)
-                    end
-
-                    table.insert(Connection, KeyBtn.MouseEnter:Connect(function() Hovering = true end))
-                    table.insert(Connection, KeyBtn.MouseLeave:Connect(function() Hovering = false end))
-
-                    table.insert(Connection, KeyBtn.Activated:Connect(function()
-                        Picking = not Picking
-                        Display()
-                    end))
-
-                    table.insert(Connection, KeyBtn.MouseButton2Click:Connect(function()
-                        Picking = false
-                        Display()
-                        OpenMenu()
-                    end))
-
-                    table.insert(Connection, InputService.InputBegan:Connect(function(Input, Processed)
-                        if Picking then
-                            local KeyName
-
-                            if Input.UserInputType == Enum.UserInputType.Keyboard then
-                                local Cancel = Input.KeyCode == Enum.KeyCode.Escape or Input.KeyCode == Enum.KeyCode.Backspace
-                                KeyName = Cancel and "None" or Input.KeyCode.Name
-                            elseif MouseNames[Input.UserInputType] then
-                                if Hovering and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.MouseButton2) then
-                                    return
-                                end
-
-                                KeyName = MouseNames[Input.UserInputType]
-                            else
-                                return
-                            end
-
-                            Picking = false
-                            SetKey(KeyName)
-                            return
-                        end
-
-                        if Processed or not Matches(Input) then return end
-
-                        Pressed()
-                    end))
-
-                    table.insert(Connection, InputService.InputEnded:Connect(function(Input)
-                        if Mode == "Hold" and Matches(Input) then
-                            Apply(false)
-                        end
-                    end))
-
-                    if Mode == "Always" then Apply(true) end
-
-                    function Keybind:GetState() return Current() end
-
-                    function Keybind:SetValue(Data)
-                        SetKey(Data, true)
-                    end
-
-                    function Keybind:SetMode(m) SetMode(m) end
-                    function Keybind:SetKey(k) SetKey(k) end
-                    function Keybind:SetVisible(v) KeyFrame.Visible = v == true end
-
-                    function Keybind:OnClick(Func)
-                        if type(Func) == "function" then table.insert(ClickedFuncs, Func) end
-                    end
-
-                    function Keybind:OnChanged(Func)
-                        if type(Func) == "function" then table.insert(ChangedFuncs, Func) end
-                    end
-
-                    Toggle.Keybind = Keybind
-
-	                if Name then
-	                    Kortonic.Keybinds[Name] = Keybind
-	                    Kortonic[Name] = Keybind
-	                end
-
-                    return Keybind
-                end
+				    if Toggle.Keybind then
+				        return Toggle.Keybind
+				    end
+				
+				    KInfo = KInfo or {}
+				
+				    local Keybind = {}
+				    local Modes = { "Always", "Toggle", "Hold", "Press", "Release" }
+				    local MouseNames = {
+				        [Enum.UserInputType.MouseButton1] = "MB1",
+				        [Enum.UserInputType.MouseButton2] = "MB2",
+				        [Enum.UserInputType.MouseButton3] = "MB3",
+				    }
+				
+				    local Sync = KInfo.SyncToggleState == true
+				    local Picking, Hovering = false, false
+				    local Active = false
+				    local Holding, HoldId = false, 0
+				    local Key, Mode = "None", "Toggle"
+				    local ClickedFuncs, ChangedFuncs = {}, {}
+				    local CloseMenu
+				
+				    local function Parse(v)
+				        if typeof(v) == "EnumItem" then
+				            local T = tostring(v.EnumType)
+				            if T == "KeyCode" then return v.Name end
+				            if T == "UserInputType" then return MouseNames[v] or "None" end
+				        elseif type(v) == "string" then
+				            if v:upper():match("^MB[123]$") then return v:upper() end
+				
+				            local Ok, KC = pcall(function() return Enum.KeyCode[v] end)
+				            if Ok and KC then return KC.Name end
+				        end
+				
+				        return "None"
+				    end
+				
+				    local function ParseMode(m)
+				        for _, ModeName in ipairs(Modes) do
+				            if tostring(m):lower() == ModeName:lower() then return ModeName end
+				        end
+				
+				        return nil
+				    end
+				
+				    Key = Parse(KInfo.Default)
+				    Mode = ParseMode(KInfo.Mode) or "Toggle"
+				
+				    local Saved = Kortonic:GetSaved()
+				    local SavedBind = Name and Saved and Saved.Keybinds and Saved.Keybinds[Name]
+				
+				    if type(SavedBind) == "table" then
+				        Key = Parse(SavedBind.Key)
+				        Mode = ParseMode(SavedBind.Mode) or Mode
+				    end
+				
+				    Keybind.Value = Key
+				    Keybind.Mode = Mode
+				
+				    local KeyFrame = Instance.new("Frame")
+				    KeyFrame.AnchorPoint = Vector2.new(1, 0.5)
+				    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
+				    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+				    KeyFrame.BorderSizePixel = 0
+				    KeyFrame.Position = UDim2.fromScale(1, 0.5)
+				    KeyFrame.Size = UDim2.fromOffset(0, 20)
+				    KeyFrame.ZIndex = 3
+				    KeyFrame.Parent = ToggleFrame
+				
+				    local KeyConstraint = Instance.new("UISizeConstraint")
+				    KeyConstraint.MinSize = Vector2.new(20, 20)
+				    KeyConstraint.Parent = KeyFrame
+				
+				    local KeyLayout = Instance.new("UIListLayout")
+				    KeyLayout.FillDirection = Enum.FillDirection.Horizontal
+				    KeyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+				    KeyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+				    KeyLayout.Parent = KeyFrame
+				
+				    local KeyCorner = Instance.new("UICorner")
+				    KeyCorner.CornerRadius = UDim.new(0, 4)
+				    KeyCorner.Parent = KeyFrame
+				
+				    local KeyStroke = Instance.new("UIStroke")
+				    KeyStroke.Color = Color3.fromRGB(120, 120, 120)
+				    KeyStroke.Parent = KeyFrame
+				
+				    local KeyBtn = Instance.new("TextButton")
+				    KeyBtn.AutomaticSize = Enum.AutomaticSize.X
+				    KeyBtn.AutoButtonColor = false
+				    KeyBtn.BackgroundTransparency = 1
+				    KeyBtn.BorderSizePixel = 0
+				    KeyBtn.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+				    KeyBtn.Size = UDim2.new(0, 0, 1, 0)
+				    KeyBtn.Text = Key
+				    KeyBtn.TextColor3 = Color3.fromRGB(170, 170, 170)
+				    KeyBtn.TextSize = 14
+				    KeyBtn.TextWrapped = false
+				    KeyBtn.TextXAlignment = Enum.TextXAlignment.Center
+				    KeyBtn.TextYAlignment = Enum.TextYAlignment.Center
+				    KeyBtn.ZIndex = 4
+				    KeyBtn.Parent = KeyFrame
+				
+				    local KeyPadding = Instance.new("UIPadding")
+				    KeyPadding.PaddingLeft = UDim.new(0, 6)
+				    KeyPadding.PaddingRight = UDim.new(0, 6)
+				    KeyPadding.Parent = KeyBtn
+				
+				    local function Layout()
+				        ToggleText.Size = UDim2.new(1, -(TextLeft + KeyFrame.AbsoluteSize.X + 8), 0, 18)
+				    end
+				
+				    table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
+				    Layout()
+				
+				    local function Display()
+				        KeyBtn.Text = Picking and "..." or Key
+				        Do.Tween(KeyBtn, { TextColor3 = Picking and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 170) }, 0.25)
+				        Do.Tween(KeyStroke, { Color = Picking and Accent or Color3.fromRGB(120, 120, 120) }, 0.25)
+				    end
+				
+				    local function Current()
+				        return Sync and State or Active
+				    end
+				
+				    local function FireCallback(v)
+				        if KInfo.Callback then
+				            task.spawn(KInfo.Callback, v)
+				        end
+				    end
+				
+				    local function Apply(v)
+				        if Sync then
+				            if not Disabled then Set(v) end
+				        elseif Active ~= v then
+				            Active = v
+				            FireCallback(v)
+				        end
+				    end
+				
+				    if Sync then
+				        KeybindHook = FireCallback
+				    end
+				
+				    local function StartHold()
+				        if Holding then return end
+				        Holding = true
+				        HoldId += 1
+				        local Id = HoldId
+				
+				        if Sync then
+				            Apply(true)
+				            return
+				        end
+				
+				        Active = true
+				
+				        task.spawn(function()
+				            while Holding and Id == HoldId do
+				                FireCallback(true)
+				                task.wait(KInfo.HoldInterval or 0)
+				            end
+				        end)
+				    end
+				
+				    local function StopHold()
+				        if not Holding then return end
+				        Holding = false
+				        HoldId += 1
+				
+				        if Sync then
+				            Apply(false)
+				            return
+				        end
+				
+				        Active = false
+				        FireCallback(false)
+				    end
+				
+				    local function FireChanged()
+				        Kortonic:QueueSave()
+				        if KInfo.ChangedCallback then
+				            task.spawn(KInfo.ChangedCallback, Key, Mode)
+				        end
+				
+				        for _, Func in ipairs(ChangedFuncs) do
+				            task.spawn(Func, Key, Mode)
+				        end
+				    end
+				
+				    local function Pressed()
+				        if KInfo.Clicked then
+				            task.spawn(KInfo.Clicked)
+				        end
+				
+				        for _, Func in ipairs(ClickedFuncs) do
+				            task.spawn(Func)
+				        end
+				
+				        if Mode == "Toggle" then
+				            Apply(not Current())
+				        elseif Mode == "Hold" then
+				            StartHold()
+				        elseif Mode == "Press" then
+				            FireCallback(true)
+				        end
+				    end
+				
+				    local function Released()
+				        if Mode == "Hold" then
+				            StopHold()
+				        elseif Mode == "Release" then
+				            FireCallback(true)
+				        end
+				    end
+				
+				    local function Matches(Input)
+				        if Key == "None" then return false end
+				
+				        if Input.UserInputType == Enum.UserInputType.Keyboard then
+				            return Input.KeyCode.Name == Key
+				        end
+				
+				        return MouseNames[Input.UserInputType] == Key
+				    end
+				
+				    local function SetKey(NewKey, Silent)
+				        StopHold()
+				
+				        Key = Parse(NewKey)
+				        Keybind.Value = Key
+				        Display()
+				
+				        if not Silent then FireChanged() end
+				    end
+				
+				    local function SetMode(NewMode, Silent)
+				        NewMode = ParseMode(NewMode)
+				        if not NewMode or NewMode == Mode then return end
+				
+				        local Old = Mode
+				
+				        if Old == "Hold" then StopHold() end
+				
+				        Mode = NewMode
+				        Keybind.Mode = Mode
+				
+				        if Mode == "Always" then
+				            Apply(true)
+				        elseif Old == "Always" then
+				            Apply(false)
+				        end
+				
+				        if not Silent then FireChanged() end
+				    end
+				
+				    local function OpenMenu()
+				        if CloseMenu then return end
+				
+				        local Overlay = Instance.new("TextButton")
+				        Overlay.AutoButtonColor = false
+				        Overlay.BackgroundTransparency = 1
+				        Overlay.BorderSizePixel = 0
+				        Overlay.Size = UDim2.fromScale(1, 1)
+				        Overlay.Text = ""
+				        Overlay.ZIndex = 50
+				        Overlay.Parent = SG
+				
+				        local Origin = Overlay.AbsolutePosition
+				
+				        local Menu = Instance.new("Frame")
+				        Menu.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+				        Menu.BorderSizePixel = 0
+				        Menu.Position = UDim2.fromOffset(
+				            KeyFrame.AbsolutePosition.X + KeyFrame.AbsoluteSize.X - 90 - Origin.X,
+				            KeyFrame.AbsolutePosition.Y + KeyFrame.AbsoluteSize.Y + 4 - Origin.Y
+				        )
+				        Menu.Size = UDim2.fromOffset(90, #Modes * 22 + (#Modes - 1) * 2 + 8)
+				        Menu.ZIndex = 51
+				        Menu.Parent = Overlay
+				
+				        local MenuCorner = Instance.new("UICorner")
+				        MenuCorner.CornerRadius = UDim.new(0, 4)
+				        MenuCorner.Parent = Menu
+				
+				        local MenuStroke = Instance.new("UIStroke")
+				        MenuStroke.Color = Color3.fromRGB(120, 120, 120)
+				        MenuStroke.Parent = Menu
+				
+				        local MenuPadding = Instance.new("UIPadding")
+				        MenuPadding.PaddingTop = UDim.new(0, 4)
+				        MenuPadding.PaddingBottom = UDim.new(0, 4)
+				        MenuPadding.PaddingLeft = UDim.new(0, 4)
+				        MenuPadding.PaddingRight = UDim.new(0, 4)
+				        MenuPadding.Parent = Menu
+				
+				        local MenuLayout = Instance.new("UIListLayout")
+				        MenuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+				        MenuLayout.Padding = UDim.new(0, 2)
+				        MenuLayout.Parent = Menu
+				
+				        for Index, ModeName in ipairs(Modes) do
+				            local Selected = ModeName == Mode
+				
+				            local Row = Instance.new("TextButton")
+				            Row.AutoButtonColor = false
+				            Row.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+				            Row.BackgroundTransparency = Selected and 0.8 or 1
+				            Row.BorderSizePixel = 0
+				            Row.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+				            Row.LayoutOrder = Index
+				            Row.Size = UDim2.new(1, 0, 0, 22)
+				            Row.Text = ModeName
+				            Row.TextColor3 = Selected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
+				            Row.TextSize = 14
+				            Row.TextXAlignment = Enum.TextXAlignment.Left
+				            Row.TextYAlignment = Enum.TextYAlignment.Center
+				            Row.ZIndex = 52
+				            Row.Parent = Menu
+				
+				            local RowCorner = Instance.new("UICorner")
+				            RowCorner.CornerRadius = UDim.new(0, 4)
+				            RowCorner.Parent = Row
+				
+				            local RowPadding = Instance.new("UIPadding")
+				            RowPadding.PaddingLeft = UDim.new(0, 8)
+				            RowPadding.Parent = Row
+				
+				            Row.MouseEnter:Connect(function()
+				                if ModeName ~= Mode then Do.Tween(Row, { BackgroundTransparency = 0.9 }, 0.2) end
+				            end)
+				
+				            Row.MouseLeave:Connect(function()
+				                if ModeName ~= Mode then Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2) end
+				            end)
+				
+				            Row.Activated:Connect(function()
+				                SetMode(ModeName)
+				                CloseMenu()
+				            end)
+				        end
+				
+				        CloseMenu = function()
+				            CloseMenu = nil
+				            Overlay:Destroy()
+				        end
+				
+				        Overlay.Activated:Connect(function() CloseMenu() end)
+				        Overlay.MouseButton2Click:Connect(function() CloseMenu() end)
+				    end
+				
+				    table.insert(Connection, KeyBtn.MouseEnter:Connect(function() Hovering = true end))
+				    table.insert(Connection, KeyBtn.MouseLeave:Connect(function() Hovering = false end))
+				
+				    table.insert(Connection, KeyBtn.Activated:Connect(function()
+				        Picking = not Picking
+				        Display()
+				    end))
+				
+				    table.insert(Connection, KeyBtn.MouseButton2Click:Connect(function()
+				        Picking = false
+				        Display()
+				        OpenMenu()
+				    end))
+				
+				    table.insert(Connection, InputService.InputBegan:Connect(function(Input, Processed)
+				        if Picking then
+				            local KeyName
+				
+				            if Input.UserInputType == Enum.UserInputType.Keyboard then
+				                local Cancel = Input.KeyCode == Enum.KeyCode.Escape or Input.KeyCode == Enum.KeyCode.Backspace
+				                KeyName = Cancel and "None" or Input.KeyCode.Name
+				            elseif MouseNames[Input.UserInputType] then
+				                if Hovering and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.MouseButton2) then
+				                    return
+				                end
+				
+				                KeyName = MouseNames[Input.UserInputType]
+				            else
+				                return
+				            end
+				
+				            Picking = false
+				            SetKey(KeyName)
+				            return
+				        end
+				
+				        if Processed or not Matches(Input) then return end
+				
+				        Pressed()
+				    end))
+				
+				    table.insert(Connection, InputService.InputEnded:Connect(function(Input)
+				        if Picking or not Matches(Input) then return end
+				
+				        Released()
+				    end))
+				
+				    if Mode == "Always" then Apply(true) end
+				
+				    function Keybind:GetState() return Current() end
+				
+				    function Keybind:SetValue(Data)
+				        SetKey(Data, true)
+				    end
+				
+				    function Keybind:SetMode(m) SetMode(m) end
+				    function Keybind:SetKey(k) SetKey(k) end
+				    function Keybind:SetVisible(v) KeyFrame.Visible = v == true end
+				
+				    function Keybind:OnClick(Func)
+				        if type(Func) == "function" then table.insert(ClickedFuncs, Func) end
+				    end
+				
+				    function Keybind:OnChanged(Func)
+				        if type(Func) == "function" then table.insert(ChangedFuncs, Func) end
+				    end
+				
+				    Toggle.Keybind = Keybind
+				
+				    if Name then
+				        Kortonic.Keybinds[Name] = Keybind
+				    end
+				
+				    return Keybind
+				end
 
                 if Name then
                     Kortonic.Toggles[Name] = Toggle
@@ -2377,429 +2420,469 @@ function Kortonic:CreateWindow(Info)
 			    end
 			
 			    function Label:AddKeybind(Name, KInfo)
-			        if Label.Keybind then
-			            return Label.Keybind
-			        end
-
-					if type(Name) == "table" then
-	                    KInfo = Name
-	                    Name = nil
-	                end
-			
-			        KInfo = KInfo or {}
-			
-			        local Keybind = {}
-			        local Modes = { "Always", "Toggle", "Hold", "Press" }
-			
-			        local MouseNames = {
-			            [Enum.UserInputType.MouseButton1] = "MB1",
-			            [Enum.UserInputType.MouseButton2] = "MB2",
-			            [Enum.UserInputType.MouseButton3] = "MB3",
-			        }
-			
-			        local Picking, Hovering = false, false
-			        local Active = false
-			        local Key, Mode = "None", "Toggle"
-			        local ClickedFuncs, ChangedFuncs = {}, {}
-			        local CloseMenu
-			
-			        local function Parse(v)
-			            if typeof(v) == "EnumItem" then
-			                local T = tostring(v.EnumType)
-			                if T == "KeyCode" then return v.Name end
-			                if T == "UserInputType" then return MouseNames[v] or "None" end
-			            elseif type(v) == "string" then
-			                if v:upper():match("^MB[123]$") then return v:upper() end
-			
-			                local Ok, KC = pcall(function() return Enum.KeyCode[v] end)
-			                if Ok and KC then return KC.Name end
-			            end
-			
-			            return "None"
-			        end
-			
-			        local function ParseMode(m)
-			            for _, ModeName in ipairs(Modes) do
-			                if tostring(m):lower() == ModeName:lower() then return ModeName end
-			            end
-			
-			            return nil
-			        end
-			
-			        Key = Parse(KInfo.Default)
-			        Mode = ParseMode(KInfo.Mode) or "Toggle"
-
-					local Saved = Kortonic:GetSaved()
-					local SavedBind = Name and Saved and Saved.Keybinds and Saved.Keybinds[Name]
-					
-					if type(SavedBind) == "table" then
-					    Key = Parse(SavedBind.Key)
-					    Mode = ParseMode(SavedBind.Mode) or Mode
-					end
-
-			        Keybind.Value = Key
-			        Keybind.Mode = Mode
-			
-			        local KeyFrame = Instance.new("Frame")
-			        KeyFrame.AnchorPoint = Vector2.new(1, 0.5)
-			        KeyFrame.AutomaticSize = Enum.AutomaticSize.X
-			        KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-			        KeyFrame.BorderSizePixel = 0
-			        KeyFrame.Position = UDim2.fromScale(1, 0.5)
-			        KeyFrame.Size = UDim2.fromOffset(0, 20)
-			        KeyFrame.ZIndex = 3
-			        KeyFrame.Parent = LabelFrame
-			
-			        local KeyConstraint = Instance.new("UISizeConstraint")
-			        KeyConstraint.MinSize = Vector2.new(20, 20)
-			        KeyConstraint.Parent = KeyFrame
-			
-			        local KeyLayout = Instance.new("UIListLayout")
-			        KeyLayout.FillDirection = Enum.FillDirection.Horizontal
-			        KeyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			        KeyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-			        KeyLayout.Parent = KeyFrame
-			
-			        local KeyCorner = Instance.new("UICorner")
-			        KeyCorner.CornerRadius = UDim.new(0, 4)
-			        KeyCorner.Parent = KeyFrame
-			
-			        local KeyStroke = Instance.new("UIStroke")
-			        KeyStroke.Color = Color3.fromRGB(120, 120, 120)
-			        KeyStroke.Parent = KeyFrame
-			
-			        local KeyBtn = Instance.new("TextButton")
-			        KeyBtn.AutomaticSize = Enum.AutomaticSize.X
-			        KeyBtn.AutoButtonColor = false
-			        KeyBtn.BackgroundTransparency = 1
-			        KeyBtn.BorderSizePixel = 0
-			        KeyBtn.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-			        KeyBtn.Size = UDim2.new(0, 0, 1, 0)
-			        KeyBtn.Text = Key
-			        KeyBtn.TextColor3 = Color3.fromRGB(170, 170, 170)
-			        KeyBtn.TextSize = 14
-			        KeyBtn.TextWrapped = false
-			        KeyBtn.TextXAlignment = Enum.TextXAlignment.Center
-			        KeyBtn.TextYAlignment = Enum.TextYAlignment.Center
-			        KeyBtn.ZIndex = 4
-			        KeyBtn.Parent = KeyFrame
-			
-			        local KeyPadding = Instance.new("UIPadding")
-			        KeyPadding.PaddingLeft = UDim.new(0, 6)
-			        KeyPadding.PaddingRight = UDim.new(0, 6)
-			        KeyPadding.Parent = KeyBtn
-			
-			        local function Layout()
-			            KeyOffset = KeyFrame.AbsoluteSize.X + 8
-			            Refresh()
-			            SetHeight(CurrentHeight)
-			        end
-			
-			        table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
-			        Layout()
-			
-			        local function Display()
-			            KeyBtn.Text = Picking and "..." or Key
-			
-			            Do.Tween(KeyBtn, {
-			                TextColor3 = Picking and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 170)
-			            }, 0.25)
-			
-			            Do.Tween(KeyStroke, {
-			                Color = Picking and Accent or Color3.fromRGB(120, 120, 120)
-			            }, 0.25)
-			        end
-			
-			        local function FireCallback(v)
-			            if KInfo.Callback then
-			                task.spawn(KInfo.Callback, v)
-			            end
-			        end
-			
-			        local function Apply(v)
-			            if Active == v then return end
-			
-			            Active = v
-			            FireCallback(v)
-			        end
-			
-			        local function FireChanged()
-			            Kortonic:QueueSave()
-			
-			            if KInfo.ChangedCallback then
-			                task.spawn(KInfo.ChangedCallback, Key, Mode)
-			            end
-			
-			            for _, Func in ipairs(ChangedFuncs) do
-			                task.spawn(Func, Key, Mode)
-			            end
-			        end
-			
-			        local function Pressed()
-			            if not Label.Visible then return end
-			
-			            if KInfo.Clicked then
-			                task.spawn(KInfo.Clicked)
-			            end
-			
-			            for _, Func in ipairs(ClickedFuncs) do
-			                task.spawn(Func)
-			            end
-			
-			            if Mode == "Toggle" then
-			                Apply(not Active)
-			            elseif Mode == "Hold" then
-			                Apply(true)
-			            elseif Mode == "Press" then
-			                FireCallback(true)
-			                FireCallback(false)
-			            end
-			        end
-			
-			        local function Matches(Input)
-			            if Key == "None" then return false end
-			
-			            if Input.UserInputType == Enum.UserInputType.Keyboard then
-			                return Input.KeyCode.Name == Key
-			            end
-			
-			            return MouseNames[Input.UserInputType] == Key
-			        end
-			
-			        local function SetKey(NewKey, Silent)
-			            Key = Parse(NewKey)
-			            Keybind.Value = Key
-			            Display()
-			
-			            if not Silent then
-			                FireChanged()
-			            end
-			        end
-			
-			        local function SetMode(NewMode, Silent)
-			            NewMode = ParseMode(NewMode)
-			
-			            if not NewMode or NewMode == Mode then return end
-			
-			            Mode = NewMode
-			            Keybind.Mode = Mode
-			
-			            if Mode == "Always" then
-			                Apply(true)
-			            else
-			                Apply(false)
-			            end
-			
-			            if not Silent then
-			                FireChanged()
-			            end
-			        end
-			
-			        local function OpenMenu()
-			            if CloseMenu then return end
-			
-			            local Overlay = Instance.new("TextButton")
-			            Overlay.AutoButtonColor = false
-			            Overlay.BackgroundTransparency = 1
-			            Overlay.BorderSizePixel = 0
-			            Overlay.Size = UDim2.fromScale(1, 1)
-			            Overlay.Text = ""
-			            Overlay.ZIndex = 50
-			            Overlay.Parent = SG
-			
-			            local Origin = Overlay.AbsolutePosition
-			
-			            local Menu = Instance.new("Frame")
-			            Menu.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-			            Menu.BorderSizePixel = 0
-			            Menu.Position = UDim2.fromOffset(
-			                KeyFrame.AbsolutePosition.X + KeyFrame.AbsoluteSize.X - 90 - Origin.X,
-			                KeyFrame.AbsolutePosition.Y + KeyFrame.AbsoluteSize.Y + 4 - Origin.Y
-			            )
-			            Menu.Size = UDim2.fromOffset(90, #Modes * 22 + (#Modes - 1) * 2 + 8)
-			            Menu.ZIndex = 51
-			            Menu.Parent = Overlay
-			
-			            local MenuCorner = Instance.new("UICorner")
-			            MenuCorner.CornerRadius = UDim.new(0, 4)
-			            MenuCorner.Parent = Menu
-			
-			            local MenuStroke = Instance.new("UIStroke")
-			            MenuStroke.Color = Color3.fromRGB(120, 120, 120)
-			            MenuStroke.Parent = Menu
-			
-			            local MenuPadding = Instance.new("UIPadding")
-			            MenuPadding.PaddingTop = UDim.new(0, 4)
-			            MenuPadding.PaddingBottom = UDim.new(0, 4)
-			            MenuPadding.PaddingLeft = UDim.new(0, 4)
-			            MenuPadding.PaddingRight = UDim.new(0, 4)
-			            MenuPadding.Parent = Menu
-			
-			            local MenuLayout = Instance.new("UIListLayout")
-			            MenuLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			            MenuLayout.Padding = UDim.new(0, 2)
-			            MenuLayout.Parent = Menu
-			
-			            for Index, ModeName in ipairs(Modes) do
-			                local Selected = ModeName == Mode
-			
-			                local Row = Instance.new("TextButton")
-			                Row.AutoButtonColor = false
-			                Row.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
-			                Row.BackgroundTransparency = Selected and 0.8 or 1
-			                Row.BorderSizePixel = 0
-			                Row.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-			                Row.LayoutOrder = Index
-			                Row.Size = UDim2.new(1, 0, 0, 22)
-			                Row.Text = ModeName
-			                Row.TextColor3 = Selected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
-			                Row.TextSize = 14
-			                Row.TextXAlignment = Enum.TextXAlignment.Left
-			                Row.TextYAlignment = Enum.TextYAlignment.Center
-			                Row.ZIndex = 52
-			                Row.Parent = Menu
-			
-			                local RowCorner = Instance.new("UICorner")
-			                RowCorner.CornerRadius = UDim.new(0, 4)
-			                RowCorner.Parent = Row
-			
-			                local RowPadding = Instance.new("UIPadding")
-			                RowPadding.PaddingLeft = UDim.new(0, 8)
-			                RowPadding.Parent = Row
-			
-			                Row.MouseEnter:Connect(function()
-			                    if ModeName ~= Mode then
-			                        Do.Tween(Row, { BackgroundTransparency = 0.9 }, 0.2)
-			                    end
-			                end)
-			
-			                Row.MouseLeave:Connect(function()
-			                    if ModeName ~= Mode then
-			                        Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2)
-			                    end
-			                end)
-			
-			                Row.Activated:Connect(function()
-			                    SetMode(ModeName)
-			                    CloseMenu()
-			                end)
-			            end
-			
-			            CloseMenu = function()
-			                CloseMenu = nil
-			                Overlay:Destroy()
-			            end
-			
-			            Overlay.Activated:Connect(function()
-			                CloseMenu()
-			            end)
-			
-			            Overlay.MouseButton2Click:Connect(function()
-			                CloseMenu()
-			            end)
-			        end
-			
-			        table.insert(Connection, KeyBtn.MouseEnter:Connect(function()
-			            Hovering = true
-			        end))
-			
-			        table.insert(Connection, KeyBtn.MouseLeave:Connect(function()
-			            Hovering = false
-			        end))
-			
-			        table.insert(Connection, KeyBtn.Activated:Connect(function()
-			            Picking = not Picking
-			            Display()
-			        end))
-			
-			        table.insert(Connection, KeyBtn.MouseButton2Click:Connect(function()
-			            Picking = false
-			            Display()
-			            OpenMenu()
-			        end))
-			
-			        table.insert(Connection, InputService.InputBegan:Connect(function(Input, Processed)
-			            if Picking then
-			                local KeyName
-			
-			                if Input.UserInputType == Enum.UserInputType.Keyboard then
-			                    local Cancel = Input.KeyCode == Enum.KeyCode.Escape or Input.KeyCode == Enum.KeyCode.Backspace
-			                    KeyName = Cancel and "None" or Input.KeyCode.Name
-			                elseif MouseNames[Input.UserInputType] then
-			                    if Hovering and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.MouseButton2) then
-			                        return
-			                    end
-			
-			                    KeyName = MouseNames[Input.UserInputType]
-			                else
-			                    return
-			                end
-			
-			                Picking = false
-			                SetKey(KeyName)
-			                return
-			            end
-			
-			            if Processed or not Matches(Input) then return end
-			
-			            Pressed()
-			        end))
-			
-			        table.insert(Connection, InputService.InputEnded:Connect(function(Input)
-			            if Mode == "Hold" and Matches(Input) then
-			                Apply(false)
-			            end
-			        end))
-			
-			        if Mode == "Always" then
-			            Apply(true)
-			        end
-			
-			        function Keybind:GetState()
-			            return Active
-			        end
-			
-			        function Keybind:Reset()
-			            Apply(false)
-			        end
-			
-			        function Keybind:SetValue(Data)
-			            SetKey(Data, true)
-			        end
-			
-			        function Keybind:SetMode(m)
-			            SetMode(m)
-			        end
-			
-			        function Keybind:SetKey(k)
-			            SetKey(k)
-			        end
-			
-			        function Keybind:SetVisible(v)
-			            KeyFrame.Visible = v == true
-			        end
-			
-			        function Keybind:OnClick(Func)
-			            if type(Func) == "function" then
-			                table.insert(ClickedFuncs, Func)
-			            end
-			        end
-			
-			        function Keybind:OnChanged(Func)
-			            if type(Func) == "function" then
-			                table.insert(ChangedFuncs, Func)
-			            end
-			        end
-			
-			        Label.Keybind = Keybind
-
-	                if Name then
-	                    Kortonic.Keybinds[Name] = Keybind
-	                    Kortonic[Name] = Keybind
-	                end
-			
-			        return Keybind
-			    end
+				    if Label.Keybind then
+				        return Label.Keybind
+				    end
+				
+				    if type(Name) == "table" then
+				        KInfo = Name
+				        Name = nil
+				    end
+				
+				    KInfo = KInfo or {}
+				
+				    local Keybind = {}
+				    local Modes = { "Always", "Toggle", "Hold", "Press", "Release" }
+				
+				    local MouseNames = {
+				        [Enum.UserInputType.MouseButton1] = "MB1",
+				        [Enum.UserInputType.MouseButton2] = "MB2",
+				        [Enum.UserInputType.MouseButton3] = "MB3",
+				    }
+				
+				    local Picking, Hovering = false, false
+				    local Active = false
+				    local Holding, HoldId = false, 0
+				    local Key, Mode = "None", "Toggle"
+				    local ClickedFuncs, ChangedFuncs = {}, {}
+				    local CloseMenu
+				
+				    local function Parse(v)
+				        if typeof(v) == "EnumItem" then
+				            local T = tostring(v.EnumType)
+				            if T == "KeyCode" then return v.Name end
+				            if T == "UserInputType" then return MouseNames[v] or "None" end
+				        elseif type(v) == "string" then
+				            if v:upper():match("^MB[123]$") then return v:upper() end
+				
+				            local Ok, KC = pcall(function() return Enum.KeyCode[v] end)
+				            if Ok and KC then return KC.Name end
+				        end
+				
+				        return "None"
+				    end
+				
+				    local function ParseMode(m)
+				        for _, ModeName in ipairs(Modes) do
+				            if tostring(m):lower() == ModeName:lower() then return ModeName end
+				        end
+				
+				        return nil
+				    end
+				
+				    Key = Parse(KInfo.Default)
+				    Mode = ParseMode(KInfo.Mode) or "Toggle"
+				
+				    local Saved = Kortonic:GetSaved()
+				    local SavedBind = Name and Saved and Saved.Keybinds and Saved.Keybinds[Name]
+				
+				    if type(SavedBind) == "table" then
+				        Key = Parse(SavedBind.Key)
+				        Mode = ParseMode(SavedBind.Mode) or Mode
+				    end
+				
+				    Keybind.Value = Key
+				    Keybind.Mode = Mode
+				
+				    local KeyFrame = Instance.new("Frame")
+				    KeyFrame.AnchorPoint = Vector2.new(1, 0.5)
+				    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
+				    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+				    KeyFrame.BorderSizePixel = 0
+				    KeyFrame.Position = UDim2.fromScale(1, 0.5)
+				    KeyFrame.Size = UDim2.fromOffset(0, 20)
+				    KeyFrame.ZIndex = 3
+				    KeyFrame.Parent = LabelFrame
+				
+				    local KeyConstraint = Instance.new("UISizeConstraint")
+				    KeyConstraint.MinSize = Vector2.new(20, 20)
+				    KeyConstraint.Parent = KeyFrame
+				
+				    local KeyLayout = Instance.new("UIListLayout")
+				    KeyLayout.FillDirection = Enum.FillDirection.Horizontal
+				    KeyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+				    KeyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+				    KeyLayout.Parent = KeyFrame
+				
+				    local KeyCorner = Instance.new("UICorner")
+				    KeyCorner.CornerRadius = UDim.new(0, 4)
+				    KeyCorner.Parent = KeyFrame
+				
+				    local KeyStroke = Instance.new("UIStroke")
+				    KeyStroke.Color = Color3.fromRGB(120, 120, 120)
+				    KeyStroke.Parent = KeyFrame
+				
+				    local KeyBtn = Instance.new("TextButton")
+				    KeyBtn.AutomaticSize = Enum.AutomaticSize.X
+				    KeyBtn.AutoButtonColor = false
+				    KeyBtn.BackgroundTransparency = 1
+				    KeyBtn.BorderSizePixel = 0
+				    KeyBtn.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+				    KeyBtn.Size = UDim2.new(0, 0, 1, 0)
+				    KeyBtn.Text = Key
+				    KeyBtn.TextColor3 = Color3.fromRGB(170, 170, 170)
+				    KeyBtn.TextSize = 14
+				    KeyBtn.TextWrapped = false
+				    KeyBtn.TextXAlignment = Enum.TextXAlignment.Center
+				    KeyBtn.TextYAlignment = Enum.TextYAlignment.Center
+				    KeyBtn.ZIndex = 4
+				    KeyBtn.Parent = KeyFrame
+				
+				    local KeyPadding = Instance.new("UIPadding")
+				    KeyPadding.PaddingLeft = UDim.new(0, 6)
+				    KeyPadding.PaddingRight = UDim.new(0, 6)
+				    KeyPadding.Parent = KeyBtn
+				
+				    local function Layout()
+				        KeyOffset = KeyFrame.AbsoluteSize.X + 8
+				        Refresh()
+				        SetHeight(CurrentHeight)
+				    end
+				
+				    table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
+				    Layout()
+				
+				    local function Display()
+				        KeyBtn.Text = Picking and "..." or Key
+				
+				        Do.Tween(KeyBtn, {
+				            TextColor3 = Picking and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 170)
+				        }, 0.25)
+				
+				        Do.Tween(KeyStroke, {
+				            Color = Picking and Accent or Color3.fromRGB(120, 120, 120)
+				        }, 0.25)
+				    end
+				
+				    local function FireCallback(v)
+				        if KInfo.Callback then
+				            task.spawn(KInfo.Callback, v)
+				        end
+				    end
+				
+				    local function Apply(v)
+				        if Active == v then return end
+				
+				        Active = v
+				        FireCallback(v)
+				    end
+				
+				    local function StartHold()
+				        if Holding then return end
+				        Holding = true
+				        HoldId += 1
+				        local Id = HoldId
+				
+				        Active = true
+				
+				        task.spawn(function()
+				            while Holding and Id == HoldId do
+				                FireCallback(true)
+				                task.wait(KInfo.HoldInterval or 0)
+				            end
+				        end)
+				    end
+				
+				    local function StopHold()
+				        if not Holding then return end
+				        Holding = false
+				        HoldId += 1
+				        Active = false
+				        FireCallback(false)
+				    end
+				
+				    local function FireChanged()
+				        Kortonic:QueueSave()
+				
+				        if KInfo.ChangedCallback then
+				            task.spawn(KInfo.ChangedCallback, Key, Mode)
+				        end
+				
+				        for _, Func in ipairs(ChangedFuncs) do
+				            task.spawn(Func, Key, Mode)
+				        end
+				    end
+				
+				    local function Pressed()
+				        if not Label.Visible then return end
+				
+				        if KInfo.Clicked then
+				            task.spawn(KInfo.Clicked)
+				        end
+				
+				        for _, Func in ipairs(ClickedFuncs) do
+				            task.spawn(Func)
+				        end
+				
+				        if Mode == "Toggle" then
+				            Apply(not Active)
+				        elseif Mode == "Hold" then
+				            StartHold()
+				        elseif Mode == "Press" then
+				            FireCallback(true)
+				        end
+				    end
+				
+				    local function Released()
+				        if Mode == "Hold" then
+				            StopHold()
+				        elseif Mode == "Release" then
+				            if not Label.Visible then return end
+				            FireCallback(true)
+				        end
+				    end
+				
+				    local function Matches(Input)
+				        if Key == "None" then return false end
+				
+				        if Input.UserInputType == Enum.UserInputType.Keyboard then
+				            return Input.KeyCode.Name == Key
+				        end
+				
+				        return MouseNames[Input.UserInputType] == Key
+				    end
+				
+				    local function SetKey(NewKey, Silent)
+				        StopHold()
+				
+				        Key = Parse(NewKey)
+				        Keybind.Value = Key
+				        Display()
+				
+				        if not Silent then
+				            FireChanged()
+				        end
+				    end
+				
+				    local function SetMode(NewMode, Silent)
+				        NewMode = ParseMode(NewMode)
+				
+				        if not NewMode or NewMode == Mode then return end
+				
+				        local Old = Mode
+				
+				        if Old == "Hold" then StopHold() end
+				
+				        Mode = NewMode
+				        Keybind.Mode = Mode
+				
+				        if Mode == "Always" then
+				            Apply(true)
+				        else
+				            Apply(false)
+				        end
+				
+				        if not Silent then
+				            FireChanged()
+				        end
+				    end
+				
+				    local function OpenMenu()
+				        if CloseMenu then return end
+				
+				        local Overlay = Instance.new("TextButton")
+				        Overlay.AutoButtonColor = false
+				        Overlay.BackgroundTransparency = 1
+				        Overlay.BorderSizePixel = 0
+				        Overlay.Size = UDim2.fromScale(1, 1)
+				        Overlay.Text = ""
+				        Overlay.ZIndex = 50
+				        Overlay.Parent = SG
+				
+				        local Origin = Overlay.AbsolutePosition
+				
+				        local Menu = Instance.new("Frame")
+				        Menu.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+				        Menu.BorderSizePixel = 0
+				        Menu.Position = UDim2.fromOffset(
+				            KeyFrame.AbsolutePosition.X + KeyFrame.AbsoluteSize.X - 90 - Origin.X,
+				            KeyFrame.AbsolutePosition.Y + KeyFrame.AbsoluteSize.Y + 4 - Origin.Y
+				        )
+				        Menu.Size = UDim2.fromOffset(90, #Modes * 22 + (#Modes - 1) * 2 + 8)
+				        Menu.ZIndex = 51
+				        Menu.Parent = Overlay
+				
+				        local MenuCorner = Instance.new("UICorner")
+				        MenuCorner.CornerRadius = UDim.new(0, 4)
+				        MenuCorner.Parent = Menu
+				
+				        local MenuStroke = Instance.new("UIStroke")
+				        MenuStroke.Color = Color3.fromRGB(120, 120, 120)
+				        MenuStroke.Parent = Menu
+				
+				        local MenuPadding = Instance.new("UIPadding")
+				        MenuPadding.PaddingTop = UDim.new(0, 4)
+				        MenuPadding.PaddingBottom = UDim.new(0, 4)
+				        MenuPadding.PaddingLeft = UDim.new(0, 4)
+				        MenuPadding.PaddingRight = UDim.new(0, 4)
+				        MenuPadding.Parent = Menu
+				
+				        local MenuLayout = Instance.new("UIListLayout")
+				        MenuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+				        MenuLayout.Padding = UDim.new(0, 2)
+				        MenuLayout.Parent = Menu
+				
+				        for Index, ModeName in ipairs(Modes) do
+				            local Selected = ModeName == Mode
+				
+				            local Row = Instance.new("TextButton")
+				            Row.AutoButtonColor = false
+				            Row.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+				            Row.BackgroundTransparency = Selected and 0.8 or 1
+				            Row.BorderSizePixel = 0
+				            Row.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+				            Row.LayoutOrder = Index
+				            Row.Size = UDim2.new(1, 0, 0, 22)
+				            Row.Text = ModeName
+				            Row.TextColor3 = Selected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
+				            Row.TextSize = 14
+				            Row.TextXAlignment = Enum.TextXAlignment.Left
+				            Row.TextYAlignment = Enum.TextYAlignment.Center
+				            Row.ZIndex = 52
+				            Row.Parent = Menu
+				
+				            local RowCorner = Instance.new("UICorner")
+				            RowCorner.CornerRadius = UDim.new(0, 4)
+				            RowCorner.Parent = Row
+				
+				            local RowPadding = Instance.new("UIPadding")
+				            RowPadding.PaddingLeft = UDim.new(0, 8)
+				            RowPadding.Parent = Row
+				
+				            Row.MouseEnter:Connect(function()
+				                if ModeName ~= Mode then
+				                    Do.Tween(Row, { BackgroundTransparency = 0.9 }, 0.2)
+				                end
+				            end)
+				
+				            Row.MouseLeave:Connect(function()
+				                if ModeName ~= Mode then
+				                    Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2)
+				                end
+				            end)
+				
+				            Row.Activated:Connect(function()
+				                SetMode(ModeName)
+				                CloseMenu()
+				            end)
+				        end
+				
+				        CloseMenu = function()
+				            CloseMenu = nil
+				            Overlay:Destroy()
+				        end
+				
+				        Overlay.Activated:Connect(function()
+				            CloseMenu()
+				        end)
+				
+				        Overlay.MouseButton2Click:Connect(function()
+				            CloseMenu()
+				        end)
+				    end
+				
+				    table.insert(Connection, KeyBtn.MouseEnter:Connect(function()
+				        Hovering = true
+				    end))
+				
+				    table.insert(Connection, KeyBtn.MouseLeave:Connect(function()
+				        Hovering = false
+				    end))
+				
+				    table.insert(Connection, KeyBtn.Activated:Connect(function()
+				        Picking = not Picking
+				        Display()
+				    end))
+				
+				    table.insert(Connection, KeyBtn.MouseButton2Click:Connect(function()
+				        Picking = false
+				        Display()
+				        OpenMenu()
+				    end))
+				
+				    table.insert(Connection, InputService.InputBegan:Connect(function(Input, Processed)
+				        if Picking then
+				            local KeyName
+				
+				            if Input.UserInputType == Enum.UserInputType.Keyboard then
+				                local Cancel = Input.KeyCode == Enum.KeyCode.Escape or Input.KeyCode == Enum.KeyCode.Backspace
+				                KeyName = Cancel and "None" or Input.KeyCode.Name
+				            elseif MouseNames[Input.UserInputType] then
+				                if Hovering and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.MouseButton2) then
+				                    return
+				                end
+				
+				                KeyName = MouseNames[Input.UserInputType]
+				            else
+				                return
+				            end
+				
+				            Picking = false
+				            SetKey(KeyName)
+				            return
+				        end
+				
+				        if Processed or not Matches(Input) then return end
+				
+				        Pressed()
+				    end))
+				
+				    table.insert(Connection, InputService.InputEnded:Connect(function(Input)
+				        if Picking or not Matches(Input) then return end
+				
+				        Released()
+				    end))
+				
+				    if Mode == "Always" then
+				        Apply(true)
+				    end
+				
+				    function Keybind:GetState()
+				        return Active
+				    end
+				
+				    function Keybind:Reset()
+				        StopHold()
+				        Apply(false)
+				    end
+				
+				    function Keybind:SetValue(Data)
+				        SetKey(Data, true)
+				    end
+				
+				    function Keybind:SetMode(m)
+				        SetMode(m)
+				    end
+				
+				    function Keybind:SetKey(k)
+				        SetKey(k)
+				    end
+				
+				    function Keybind:SetVisible(v)
+				        KeyFrame.Visible = v == true
+				    end
+				
+				    function Keybind:OnClick(Func)
+				        if type(Func) == "function" then
+				            table.insert(ClickedFuncs, Func)
+				        end
+				    end
+				
+				    function Keybind:OnChanged(Func)
+				        if type(Func) == "function" then
+				            table.insert(ChangedFuncs, Func)
+				        end
+				    end
+				
+				    Label.Keybind = Keybind
+				
+				    if Name then
+				        Kortonic.Keybinds[Name] = Keybind
+				        Kortonic[Name] = Keybind
+				    end
+				
+				    return Keybind
+				end
 			
 			    return Label
 			end
