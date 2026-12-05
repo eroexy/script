@@ -314,14 +314,6 @@ function Kortonic:CreateWindow(Info)
     SG.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     SG.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
-    table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
-        if Game then return end
-
-        if i.KeyCode == Info.ToggleKey then
-            SG.Enabled = not SG.Enabled
-        end
-    end))
-
     local Window = {}
 
     -- Window
@@ -333,6 +325,13 @@ function Kortonic:CreateWindow(Info)
     WindowFrame.Size = Info.WindowSize or UDim2.fromOffset(650, 450)
     WindowFrame.Parent = SG
     WindowFrame.Active = true
+
+	table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
+        if Game then return end
+        if i.KeyCode == Info.ToggleKey then
+            WindowFrame.Visible = not WindowFrame.Visible
+        end
+    end))
 
     local WindowCorner = Instance.new("UICorner")
     WindowCorner.CornerRadius = UDim.new(0, 12)
