@@ -280,6 +280,26 @@ function Kortonic:QueueSave()
     end)
 end
 
+local SavedCache
+
+function Kortonic:GetSaved()
+    if SavedCache ~= nil then return SavedCache or nil end
+
+    SavedCache = false
+
+    if readfile and isfile and isfile(self:GetPath()) then
+        local Ok, Data = pcall(function()
+            return HTTP:JSONDecode(readfile(self:GetPath()))
+        end)
+
+        if Ok and type(Data) == "table" then
+            SavedCache = Data
+        end
+    end
+
+    return SavedCache or nil
+end
+
 function Kortonic:CreateWindow(Info)
     -- Screen GUI inide CoreGUI
 
@@ -1376,6 +1396,16 @@ function Kortonic:CreateWindow(Info)
                 local Toggle = {}
 
                 local State = Info.Default == true
+
+				if Name then
+				    local Saved = Kortonic:GetSaved()
+				    local SavedValue = Saved and Saved.Toggles and Saved.Toggles[Name]
+				
+				    if type(SavedValue) == "boolean" then
+				        State = SavedValue
+				    end
+				end
+
                 local Disabled = Info.Disabled == true
                 local KeybindHook
 
