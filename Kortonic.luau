@@ -4105,8 +4105,9 @@ function Kortonic:CreateWindow(Info)
                 end
 
                 local function Fmt(v)
-                    return string.format("%." .. Rounding .. "f", v)
-                end
+				    local str = string.format("%." .. Rounding .. "f", v)
+				    return (str:gsub("%.?0+$", ""))
+				end
 
                 local SliderFrame = Instance.new("Frame")
                 SliderFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -4188,7 +4189,7 @@ function Kortonic:CreateWindow(Info)
                 local function UpdateText()
 				    local str = Prefix .. Fmt(Value) .. Suffix
 				    if not HideMax then
-				        str = str .. "/" .. Prefix .. math.floor(Max) .. Suffix
+				        str = str .. "/" .. Prefix .. Fmt(Max) .. Suffix
 				    end
 				    if Compact then
 				        str = Label .. ": " .. str
