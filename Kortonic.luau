@@ -915,82 +915,93 @@ function Kortonic:CreateWindow(Info)
     local Camera = Instance.new("Camera", PlayerCharacter)
     PlayerCharacter.CurrentCamera = Camera
 
-    local Character, Clone, SyncConnection
+    local Character, Clone
     local Parts = {}
 
-    local function UpdateCharacter()
-        if table.find(Connection, SyncConnection) then
-            if SyncConnection then
-                SyncConnection:Disconnect()
-                SyncConnection = nil
-            end
-        end
-
-        World:ClearAllChildren()
-        table.clear(Parts)
-
-        Character = Player.Character or Player.CharacterAdded:Wait()
-
-        for _, Object in ipairs(Character:GetDescendants()) do
-            Object.Archivable = true
-        end
-
-        Character.Archivable = true
-
-        repeat task.wait() until Character:FindFirstChild("Handle", true) and Player:HasAppearanceLoaded()
-
-        Clone = Character:Clone()
-        Clone.Parent = World
-
-        local OriginalDescendants = Character:GetDescendants()
-        local CloneDescendants = Clone:GetDescendants()
-
-        for i, Object in ipairs(CloneDescendants) do
-            local Original = OriginalDescendants[i]
-
-            if Object:IsA("BasePart") and Original and Original:IsA("BasePart") then
-                Object.Anchored = true
-                Object.CanCollide = false
-                Object.CanTouch = false
-                Object.CanQuery = false
-
-                Parts[#Parts + 1] = {Original, Object}
-            elseif Object:IsA("Script") or Object:IsA("LocalScript") then
-                Object:Destroy()
-            end
-        end
-
-        local Root = Character:WaitForChild("HumanoidRootPart")
-
-        table.insert(Connection, SyncConnection)
-        
-        SyncConnection = Rs.PreRender:Connect(function()
-            if not Character.Parent or not Clone.Parent then return end
-
-            local Offset = CFrame.new(-Root.Position)
-
-            for _, Data in ipairs(Parts) do
-                local Original, Copy = Data[1], Data[2]
-
-                if Original.Parent and Copy.Parent then
-                    Copy.CFrame = Offset * Original.CFrame
-                end
-            end
-
-            local Head = Character:FindFirstChild("Head")
-
-            if Head then
-                local Target = Offset:PointToWorldSpace(Head.Position)
-                Camera.CFrame = CFrame.lookAt(Target + Head.CFrame.LookVector * 3, Target)
-            end
-        end)
-    end
-
-    UpdateCharacter()
-
-    table.insert(Connection, Player.CharacterAdded:Connect(function(char)
-        UpdateCharacter()
-    end))
+    local SyncConnection
+	local BuildId = 0
+	
+	local function UpdateCharacter()
+	    BuildId += 1
+	    local Id = BuildId
+	
+	    if SyncConnection then
+	        SyncConnection:Disconnect()
+	        SyncConnection = nil
+	    end
+	
+	    World:ClearAllChildren()
+	
+	    local Character = Player.Character or Player.CharacterAdded:Wait()
+	    if Id ~= BuildId then return end
+	
+	    local Root = Character:WaitForChild("HumanoidRootPart", 10)
+	    if not Root or Id ~= BuildId then return end
+	
+	    local Waited = 0
+	    while Id == BuildId and Character.Parent and not Player:HasAppearanceLoaded() and Waited < 10 do
+	        task.wait(0.1)
+	        Waited += 0.1
+	    end
+	
+	    if Id ~= BuildId or not Character.Parent then return end
+	
+	    for _, Object in ipairs(Character:GetDescendants()) do
+	        Object.Archivable = true
+	    end
+	    Character.Archivable = true
+	
+	    local Clone = Character:Clone()
+	    if not Clone then return end
+	    Clone.Parent = World
+	
+	    local Parts = {}
+	    local OriginalDescendants = Character:GetDescendants()
+	    local CloneDescendants = Clone:GetDescendants()
+	
+	    for i, Object in ipairs(CloneDescendants) do
+	        local Original = OriginalDescendants[i]
+	
+	        if Object:IsA("BasePart") and Original and Original:IsA("BasePart") then
+	            Object.Anchored = true
+	            Object.CanCollide = false
+	            Object.CanTouch = false
+	            Object.CanQuery = false
+	            Parts[#Parts + 1] = { Original, Object }
+	        elseif Object:IsA("Script") or Object:IsA("LocalScript") then
+	            Object:Destroy()
+	        end
+	    end
+	
+	    SyncConnection = Rs.PreRender:Connect(function()
+	        if not Character.Parent or not Clone.Parent or not Root.Parent then return end
+	
+	        local Offset = CFrame.new(-Root.Position)
+	
+	        for _, Data in ipairs(Parts) do
+	            local Original, Copy = Data[1], Data[2]
+	
+	            if Original.Parent and Copy.Parent then
+	                Copy.CFrame = Offset * Original.CFrame
+	            end
+	        end
+	
+	        local Head = Character:FindFirstChild("Head")
+	
+	        if Head then
+	            local Target = Offset:PointToWorldSpace(Head.Position)
+	            Camera.CFrame = CFrame.lookAt(Target + Head.CFrame.LookVector * 3, Target)
+	        end
+	    end)
+	
+	    table.insert(Connection, SyncConnection)
+	end
+	
+	task.spawn(UpdateCharacter)
+	
+	table.insert(Connection, Player.CharacterAdded:Connect(function()
+	    task.spawn(UpdateCharacter)
+	end))
 
     local RightContent = Instance.new("Frame")
     RightContent.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
