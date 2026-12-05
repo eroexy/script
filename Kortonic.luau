@@ -2432,7 +2432,7 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.Parent = LabelFrame
 
 					local KeyConstraint = Instance.new("UISizeConstraint")
-					KeyConstraint.MinSize = Vector2.new(20, 20)
+					KeyConstraint.MinSize = Vector2.new(20, 18)
 					KeyConstraint.Parent = KeyFrame
 
 					local KeyLayout = Instance.new("UIListLayout")
