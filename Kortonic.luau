@@ -2082,6 +2082,7 @@ function Kortonic:CreateWindow(Info)
                 ButtonText.TextColor3 = Color3.fromRGB(255, 255, 255)
                 ButtonText.Text = Table.Text or "Button!"
                 ButtonText.TextScaled = true
+				ButtonText.RichText = true
                 ButtonText.TextSize = 14
                 ButtonText.TextXAlignment = Enum.TextXAlignment.Left
                 ButtonText.LayoutOrder = 2
