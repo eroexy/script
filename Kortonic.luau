@@ -1521,18 +1521,21 @@ function Kortonic:CreateWindow(Info)
                     Do.Tween(ToggleText, { TextColor3 = State and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200) }, 0.3)
                 end
 
-                local function Set(Value, Silent)
+                local function Set(Value)
                     Value = Value == true
                     if State == Value then return end
 
                     State = Value
                     Render()
 
-                    if KeybindHook then KeybindHook(State) end
+                    if KeybindHook then
+                        KeybindHook(State)
+                    end
 
-                    if Info.Callback and not Silent then
+                    if Info.Callback then
                         task.spawn(Info.Callback, State)
                     end
+
                     Kortonic:QueueSave()
                 end
 
@@ -1564,7 +1567,7 @@ function Kortonic:CreateWindow(Info)
                     ApplyDisabled()
                 end
 
-                function Toggle:SetValue(v, Silent) Set(v, Silent) end
+                function Toggle:SetValue(Value) Set(Value) end
                 function Toggle:GetValue() return State end
                 function Toggle:SetText(v) ToggleText.Text = v end
                 function Toggle:SetVisible(v) ToggleFrame.Visible = v == true end
