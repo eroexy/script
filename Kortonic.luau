@@ -491,19 +491,19 @@ function Kortonic:CreateWindow(Info)
             Btn.BorderSizePixel = 0
             Btn.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
             Btn.LayoutOrder = Index
-            Btn.Size = UDim2.fromOffset(0, 34)
+            Btn.Size = UDim2.fromOffset(0, 28)
             Btn.Text = Data.Text or "Button"
             Btn.TextColor3 = Primary and Color3.fromRGB(20, 20, 20) or Color3.fromRGB(255, 255, 255)
-            Btn.TextSize = 17
+            Btn.TextSize = 15
             Btn.Parent = ButtonRow
 
             local BtnPadding = Instance.new("UIPadding")
-            BtnPadding.PaddingLeft = UDim.new(0, 20)
-            BtnPadding.PaddingRight = UDim.new(0, 20)
+            BtnPadding.PaddingLeft = UDim.new(0, 14)
+            BtnPadding.PaddingRight = UDim.new(0, 14)
             BtnPadding.Parent = Btn
 
             local BtnCorner = Instance.new("UICorner")
-            BtnCorner.CornerRadius = UDim.new(1, 0)
+            BtnCorner.CornerRadius = UDim.new(0, 4)
             BtnCorner.Parent = Btn
 
             local BtnStroke = Instance.new("UIStroke")
