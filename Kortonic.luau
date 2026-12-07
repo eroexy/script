@@ -628,7 +628,7 @@ function Kortonic:CreateWindow(Info)
     table.insert(Connection, Rs.RenderStepped:Connect(function()
         InputService.MouseIconEnabled = false
 
-        local Unlocked = WindowFrame.Visible or InputService.MouseBehavior == Enum.MouseBehavior.Default
+        local Unlocked = WindowFrame.Visible
         Cursor.Visible = Unlocked
 
         if Unlocked then
