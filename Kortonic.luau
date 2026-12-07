@@ -619,22 +619,32 @@ function Kortonic:CreateWindow(Info)
 
     Do.ApplyIcon(Cursor, "plus")
 
+    local CursorWasActive = false
+
     local function ApplyCursor()
-        Unlock.Modal = WindowFrame.Visible
+        local Show = WindowFrame.Visible
+
+        Unlock.Modal = Show
+        Cursor.Visible = Show
+
+        if Show then
+            CursorWasActive = true
+            InputService.MouseIconEnabled = false
+        elseif CursorWasActive then
+            CursorWasActive = false
+            InputService.MouseIconEnabled = true
+        end
     end
 
     table.insert(Connection, WindowFrame:GetPropertyChangedSignal("Visible"):Connect(ApplyCursor))
 
     table.insert(Connection, Rs.RenderStepped:Connect(function()
+        if not WindowFrame.Visible then return end
+
         InputService.MouseIconEnabled = false
 
-        local Unlocked = WindowFrame.Visible
-        Cursor.Visible = Unlocked
-
-        if Unlocked then
-            local Pos = InputService:GetMouseLocation()
-            Cursor.Position = UDim2.fromOffset(Pos.X, Pos.Y)
-        end
+        local Pos = InputService:GetMouseLocation()
+        Cursor.Position = UDim2.fromOffset(Pos.X, Pos.Y)
     end))
 
     table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
