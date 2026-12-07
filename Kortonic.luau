@@ -244,49 +244,48 @@ function Kortonic:LoadConfig()
         return false
     end
 
-    local Ok2, Err = pcall(function()
-        for Name, Value in pairs(Data.Toggles or {}) do
-            local Toggle = self.Toggles[Name]
-            if Toggle then Toggle:SetValue(Value) end
-        end
+    for Name, Value in pairs(Data.Toggles or {}) do
+        local Toggle = self.Toggles[Name]
+        if Toggle then Toggle:SetValue(Value) end
+    end
 
-        for Name, Bind in pairs(Data.Keybinds or {}) do
-            local Keybind = self.Keybinds[Name]
-            if Keybind and type(Bind) == "table" then
-                Keybind:SetValue(Bind.Key)
-                Keybind:SetMode(Bind.Mode)
+    for Name, Bind in pairs(Data.Keybinds or {}) do
+	    local Keybind = self.Keybinds[Name]
+	    if Keybind and type(Bind) == "table" then
+	        Keybind:SetValue(Bind.Key)
+	        Keybind:SetMode(Bind.Mode)
+	    end
+	end
+
+    for Name, Value in pairs(Data.Dropdowns or {}) do
+        local Dropdown = self.Dropdowns[Name]
+        if Dropdown then
+            if type(Dropdown.Value) == "table" then
+                Dropdown:SetValue(Value)
+            else
+                Dropdown:SetValue(Value[1])
             end
         end
+    end
 
-        for Name, Value in pairs(Data.Dropdowns or {}) do
-            local Dropdown = self.Dropdowns[Name]
-            if Dropdown then
-                if type(Dropdown.Value) == "table" then
-                    Dropdown:SetValue(Value)
-                else
-                    Dropdown:SetValue(Value[1])
-                end
-            end
-        end
+    for Name, Value in pairs(Data.Sliders or {}) do
+        local Slider = self.Sliders[Name]
+        if Slider then Slider:SetValue(Value) end
+    end
 
-        for Name, Value in pairs(Data.Sliders or {}) do
-            local Slider = self.Sliders[Name]
-            if Slider then Slider:SetValue(Value) end
-        end
-
-        for Name, Value in pairs(Data.Inputs or {}) do
-            local Input = self.Inputs[Name]
-            if Input then Input:SetValue(Value) end
-        end
-    end)
+    for Name, Value in pairs(Data.Inputs or {}) do
+        local Input = self.Inputs[Name]
+        if Input then Input:SetValue(Value) end
+    end
 
     Config.Loading = false
-    if not Ok2 then warn("LoadConfig error:", Err) end
-    return Ok2
+    return true
 end
 
 function Kortonic:Initialize()
-    self:LoadConfig()
+    task.defer(function()
+        self:LoadConfig()
+    end)
 end
 
 function Kortonic:QueueSave()
@@ -1458,52 +1457,35 @@ function Kortonic:CreateWindow(Info)
 	    if not Root or Id ~= BuildId then return end
 	
 	    while Id == BuildId and Character.Parent and not Player:HasAppearanceLoaded() do
-	        task.wait(0.05)
-	    end
-	
-	    if Id ~= BuildId or not Character.Parent then return end
-	
-	    local Humanoid = Character:FindFirstChildOfClass("Humanoid")
-	
-	    if Humanoid then
-	        local Success = pcall(function()
-	            Humanoid:GetAppliedDescription()
-	        end)
-	
-	        if not Success then
-	            task.wait(0.05)
-	        end
-	    end
-	
-	    task.wait(0.05)
-	
-	    if Id ~= BuildId or not Character.Parent then return end
+            task.wait(0.05)
+        end
+
+        if Id ~= BuildId or not Character.Parent then return end
+
+        local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+
+        if Humanoid then
+            local Success = pcall(function()
+                Humanoid:GetAppliedDescription()
+            end)
+
+            if not Success then
+                task.wait(0.05)
+            end
+        end
+
+        task.wait(0.05)
+
+        if Id ~= BuildId or not Character.Parent then return end
 	
 	    for _, Object in ipairs(Character:GetDescendants()) do
 	        Object.Archivable = true
 	    end
+        
 	    Character.Archivable = true
 	
 	    local Clone = Character:Clone()
 	    if not Clone then return end
-	
-	    for _, Object in ipairs(Clone:GetDescendants()) do
-	        if Object:IsA("Sound") then
-	            Object.Playing = false
-	            Object.Volume = 0
-	        end
-	    end
-	
-	    Clone.DescendantAdded:Connect(function(Object)
-	        if Object:IsA("Sound") then
-	            task.defer(function()
-	                Object.Playing = false
-	                Object.Volume = 0
-	                Object:Destroy()
-	            end)
-	        end
-	    end)
-	
 	    Clone.Parent = World
 	
 	    local Parts = {}
@@ -1523,6 +1505,12 @@ function Kortonic:CreateWindow(Info)
 	            Object:Destroy()
 	        end
 	    end
+
+        for _, Object in ipairs(Clone:GetDescendants()) do
+            if Object:IsA("Sound") then
+                Object.Volume = 0
+            end
+        end
 	
 	    SyncConnection = Rs.PreRender:Connect(function()
 	        if not Character.Parent or not Clone.Parent or not Root.Parent then return end
@@ -1558,7 +1546,7 @@ function Kortonic:CreateWindow(Info)
     RightContent.BackgroundTransparency = 1
     RightContent.BorderSizePixel = 0
     RightContent.Position = UDim2.fromOffset(SidebarWidth + 1, 41)
-    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -56)
+    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -51)
     RightContent.Parent = WindowFrame
 
     local SelectedTab = nil
