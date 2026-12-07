@@ -337,6 +337,7 @@ function Kortonic:CreateWindow(Info)
     SG.IgnoreGuiInset = true
     SG.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     SG.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+    SG.DisplayOrder = 999999
 
     local Window = {}
 
@@ -599,6 +600,42 @@ function Kortonic:CreateWindow(Info)
     FooterText.TextColor3 = Color3.fromRGB(255, 255, 255)
     FooterText.TextSize = 14
     FooterText.Parent = WindowFrame
+
+    local Unlock = Instance.new("TextButton")
+    Unlock.BackgroundTransparency = 1
+    Unlock.Size = UDim2.fromOffset(0, 0)
+    Unlock.Text = ""
+    Unlock.Modal = false
+    Unlock.Parent = SG
+
+    local Cursor = Instance.new("ImageLabel")
+    Cursor.AnchorPoint = Vector2.new(0.5, 0.5)
+    Cursor.BackgroundTransparency = 1
+    Cursor.Size = UDim2.fromOffset(18, 18)
+    Cursor.ImageColor3 = Color3.fromRGB(215, 215, 215)
+    Cursor.Visible = false
+    Cursor.ZIndex = 1000
+    Cursor.Parent = SG
+
+    Do.ApplyIcon(Cursor, "plus")
+
+    local function ApplyCursor()
+        Unlock.Modal = WindowFrame.Visible
+    end
+
+    table.insert(Connection, WindowFrame:GetPropertyChangedSignal("Visible"):Connect(ApplyCursor))
+
+    table.insert(Connection, Rs.RenderStepped:Connect(function()
+        InputService.MouseIconEnabled = false
+
+        local Unlocked = WindowFrame.Visible or InputService.MouseBehavior == Enum.MouseBehavior.Default
+        Cursor.Visible = Unlocked
+
+        if Unlocked then
+            local Pos = InputService:GetMouseLocation()
+            Cursor.Position = UDim2.fromOffset(Pos.X, Pos.Y)
+        end
+    end))
 
     table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
         if Game then return end
@@ -5824,6 +5861,8 @@ function Kortonic:CreateWindow(Info)
 
         return Notification
     end
+
+    ApplyCursor()
 
     return Window
 end
