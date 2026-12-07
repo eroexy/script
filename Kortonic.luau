@@ -1428,7 +1428,7 @@ function Kortonic:CreateWindow(Info)
     PlayerCharacter.AnchorPoint = Vector2.new(0.5, 0.5)
     PlayerCharacter.BackgroundTransparency = 1
     PlayerCharacter.Position = UDim2.fromScale(0.5, 0.5)
-    PlayerCharacter.Size = UDim2.fromOffset(40, 40)
+    PlayerCharacter.Size = UDim2.fromOffset(40, 39)
     PlayerCharacter.Parent = LocalPlayer
 
     local World = Instance.new("WorldModel", PlayerCharacter)
@@ -1457,10 +1457,26 @@ function Kortonic:CreateWindow(Info)
 	    if not Root or Id ~= BuildId then return end
 	
 	    while Id == BuildId and Character.Parent and not Player:HasAppearanceLoaded() do
-	        task.wait(0.1)
-	    end
-	
-	    if Id ~= BuildId or not Character.Parent then return end
+            task.wait(0.05)
+        end
+
+        if Id ~= BuildId or not Character.Parent then return end
+
+        local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+
+        if Humanoid then
+            local Success = pcall(function()
+                Humanoid:GetAppliedDescription()
+            end)
+
+            if not Success then
+                task.wait(0.05)
+            end
+        end
+
+        task.wait(0.05)
+
+        if Id ~= BuildId or not Character.Parent then return end
 	
 	    for _, Object in ipairs(Character:GetDescendants()) do
 	        Object.Archivable = true
