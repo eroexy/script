@@ -67,6 +67,18 @@ Do.Hover = function(instance, stroke)
     end))
 end
 
+Do.HoverFill = function(instance, color, transparency)
+    instance.BackgroundColor3 = color
+
+    table.insert(Connection, instance.MouseEnter:Connect(function()
+        Do.Tween(instance, { BackgroundTransparency = transparency or 0.85 }, 0.25)
+    end))
+
+    table.insert(Connection, instance.MouseLeave:Connect(function()
+        Do.Tween(instance, { BackgroundTransparency = 1 }, 0.25)
+    end))
+end
+
 Do.Drag = function(obj, dragArea, slow)
 	local dragging = false
 	local dragStart, startPos
@@ -320,10 +332,6 @@ end
 function Kortonic:CreateWindow(Info)
     -- Screen GUI inide CoreGUI
 
-    if Info.Compact then
-        Kortonic.IsCompact = true
-    end
-
     local SG = Instance.new("ScreenGui", game.CoreGui)
     SG.Name = "Kortonic"
     SG.IgnoreGuiInset = true
@@ -332,7 +340,7 @@ function Kortonic:CreateWindow(Info)
 
     local Window = {}
 
-        local ActiveDialog
+    local ActiveDialog
 
     local function ShowDialog(Info)
         Info = Info or {}
@@ -570,7 +578,29 @@ function Kortonic:CreateWindow(Info)
     WindowFrame.Parent = SG
     WindowFrame.Active = true
 
-	table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
+    local FooterDividerLine = Instance.new("Frame")
+    FooterDividerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    FooterDividerLine.BorderSizePixel = 0
+    FooterDividerLine.AnchorPoint = Vector2.new(0.5, 0.5)
+    FooterDividerLine.Position = UDim2.new(0.5, 0, 1, -19)
+    FooterDividerLine.Size = UDim2.new(1, 0, 0, 1)
+    FooterDividerLine.Parent = WindowFrame
+
+    local FooterText = Instance.new("TextLabel")
+    FooterText.AutomaticSize = Enum.AutomaticSize.X
+    FooterText.BackgroundTransparency = 1
+    FooterText.BorderSizePixel = 0
+    FooterText.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+    FooterText.RichText = true
+    FooterText.AnchorPoint = Vector2.new(0.5, 0)
+    FooterText.Position = UDim2.new(0.5, 0, 1, -20)
+    FooterText.Size = UDim2.fromOffset(0, 18)
+    FooterText.Text = Info.Title
+    FooterText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    FooterText.TextSize = 14
+    FooterText.Parent = WindowFrame
+
+    table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
         if Game then return end
         if i.KeyCode == Info.ToggleKey then
             WindowFrame.Visible = not WindowFrame.Visible
@@ -585,10 +615,14 @@ function Kortonic:CreateWindow(Info)
     WindowOutline.Color = Color3.fromRGB(120, 120, 120)
     WindowOutline.Parent = WindowFrame
 
-    -- Topbar
+    local SearchEnabled = Info.Search == true
+    local SearchEntries = {}
+    local RegisterSearch = function() end
+    local SidebarWidth = 50
+
     local Topbar = Instance.new("Frame")
-    Topbar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    Topbar.BackgroundTransparency = 1
+    Topbar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    Topbar.BackgroundTransparency = 0.45
     Topbar.BorderSizePixel = 0
     Topbar.Size = UDim2.new(1, 0, 0, 40)
     Topbar.Parent = WindowFrame
@@ -601,9 +635,37 @@ function Kortonic:CreateWindow(Info)
     TopbarCorner.BottomLeftRadius = UDim.new(0, 0)
     TopbarCorner.Parent = Topbar
 
-    local TopBarOutline = Instance.new("UIStroke")
-    TopBarOutline.Color = Color3.fromRGB(120, 120, 120)
-    TopBarOutline.Parent = Topbar
+    local TopbarLine = Instance.new("Frame")
+    TopbarLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    TopbarLine.BorderSizePixel = 0
+    TopbarLine.Position = UDim2.fromOffset(0, 40)
+    TopbarLine.Size = UDim2.new(1, 0, 0, 1)
+    TopbarLine.ZIndex = 2
+    TopbarLine.Parent = WindowFrame
+
+    local TopbarAccent = Instance.new("Frame")
+    TopbarAccent.BackgroundColor3 = Accent
+    TopbarAccent.BorderSizePixel = 0
+    TopbarAccent.Position = UDim2.fromOffset(0, 40)
+    TopbarAccent.Size = UDim2.new(1, 0, 0, 1)
+    TopbarAccent.ZIndex = 3
+    TopbarAccent.Parent = WindowFrame
+
+    local TopbarAccentFade = Instance.new("UIGradient")
+    TopbarAccentFade.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.5, 0),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    TopbarAccentFade.Parent = TopbarAccent
+
+    local SidebarDivider = Instance.new("Frame")
+    SidebarDivider.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    SidebarDivider.BorderSizePixel = 0
+    SidebarDivider.Position = UDim2.fromOffset(SidebarWidth, 40)
+    SidebarDivider.Size = UDim2.new(0, 1, 1, -60)
+    SidebarDivider.ZIndex = 2
+    SidebarDivider.Parent = WindowFrame
 
     local TopbarLayout = Instance.new("UIListLayout")
     TopbarLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -612,15 +674,12 @@ function Kortonic:CreateWindow(Info)
     TopbarLayout.Padding = UDim.new(0, 5)
     TopbarLayout.Parent = Topbar
 
-    -- Topbar Content1
     local Content1 = Instance.new("Frame")
-    Content1.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Content1.BackgroundTransparency = 1
     Content1.BorderSizePixel = 0
     Content1.LayoutOrder = 1
-    Content1.Size = UDim2.new(1, -110, 1, 0)
+    Content1.Size = UDim2.new(1, SearchEnabled and -400 or -110, 1, 0)
     Content1.Parent = Topbar
-
 
     local Content1Layout = Instance.new("UIListLayout")
     Content1Layout.FillDirection = Enum.FillDirection.Horizontal
@@ -629,65 +688,344 @@ function Kortonic:CreateWindow(Info)
     Content1Layout.Padding = UDim.new(0, 10)
     Content1Layout.Parent = Content1
 
+    local Content1Padding = Instance.new("UIPadding")
+    Content1Padding.PaddingLeft = UDim.new(0, 12)
+    Content1Padding.Parent = Content1
+
     local Icon = Instance.new("ImageLabel")
-    Icon.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Icon.BackgroundTransparency = 1
     Icon.BorderSizePixel = 0
     Icon.LayoutOrder = 1
-    Icon.Size = UDim2.fromOffset(30, 30)
+    Icon.Size = UDim2.fromOffset(28, 28)
     Icon.Parent = Content1
 
     local hubIcon = Info.HubIcon
 
     if hubIcon then
-	    Icon.Image = "rbxassetid://" .. tostring(hubIcon)
-	else
-	    Icon:Destroy()
-	end
+        Do.ApplyIcon(Icon, hubIcon)
+    else
+        Icon:Destroy()
+    end
 
-    local Title = Instance.new("TextLabel")
-    Title.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    Title.BackgroundTransparency = 1
-    Title.BorderSizePixel = 0
-    Title.LayoutOrder = 2
-    Title.Size = UDim2.fromOffset(0, 20)
-    Title.AutomaticSize = Enum.AutomaticSize.X
-    Title.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
-    Title.Text = Info.Title
-    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Title.TextScaled = true
-    Title.TextWrapped = true
-    Title.RichText = true
-    Title.Parent = Content1
+    local WindowTitle = Info.Title
 
-    local TitlePadding = Instance.new("UIPadding")
-    TitlePadding.PaddingLeft = UDim.new(0, 5)
-    TitlePadding.PaddingRight = UDim.new(0, 5)
-    TitlePadding.Parent = Title
+    local HeaderDivider = Instance.new("Frame")
+    HeaderDivider.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    HeaderDivider.BorderSizePixel = 0
+    HeaderDivider.LayoutOrder = 2
+    HeaderDivider.Size = UDim2.fromOffset(1, 41)
+    HeaderDivider.Visible = hubIcon ~= nil
+    HeaderDivider.Parent = Content1
 
-    local Content1Padding = Instance.new("UIPadding")
-    Content1Padding.PaddingLeft = UDim.new(0, 10)
-    Content1Padding.Parent = Content1
+    local HeaderText = Instance.new("Frame")
+    HeaderText.AutomaticSize = Enum.AutomaticSize.X
+    HeaderText.BackgroundTransparency = 1
+    HeaderText.BorderSizePixel = 0
+    HeaderText.LayoutOrder = 3
+    HeaderText.Size = UDim2.new(0, 0, 1, 0)
+    HeaderText.Parent = Content1
 
-    -- Topbar Content2
+    local HeaderLayout = Instance.new("UIListLayout")
+    HeaderLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    HeaderLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    HeaderLayout.Padding = UDim.new(0, 0)
+    HeaderLayout.Parent = HeaderText
+
+    local HeaderTitle = Instance.new("TextLabel")
+    HeaderTitle.AutomaticSize = Enum.AutomaticSize.X
+    HeaderTitle.BackgroundTransparency = 1
+    HeaderTitle.BorderSizePixel = 0
+    HeaderTitle.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+    HeaderTitle.LayoutOrder = 1
+    HeaderTitle.RichText = true
+    HeaderTitle.Size = UDim2.fromOffset(0, 18)
+    HeaderTitle.Text = WindowTitle or ""
+    HeaderTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    HeaderTitle.TextSize = 17
+    HeaderTitle.TextXAlignment = Enum.TextXAlignment.Left
+    HeaderTitle.Parent = HeaderText
+
+    local HeaderDesc = Instance.new("TextLabel")
+    HeaderDesc.AutomaticSize = Enum.AutomaticSize.X
+    HeaderDesc.BackgroundTransparency = 1
+    HeaderDesc.BorderSizePixel = 0
+    HeaderDesc.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+    HeaderDesc.LayoutOrder = 2
+    HeaderDesc.RichText = true
+    HeaderDesc.Size = UDim2.fromOffset(0, 15)
+    HeaderDesc.Text = ""
+    HeaderDesc.TextColor3 = Color3.fromRGB(140, 140, 140)
+    HeaderDesc.TextSize = 14
+    HeaderDesc.TextXAlignment = Enum.TextXAlignment.Left
+    HeaderDesc.Visible = false
+    HeaderDesc.Parent = HeaderText
+
+    local function SetHeader(Name, Desc)
+        HeaderTitle.Text = Name or WindowTitle or ""
+        HeaderDesc.Text = Desc or ""
+        HeaderDesc.Visible = Desc ~= nil and Desc ~= ""
+
+        HeaderTitle.TextTransparency = 1
+        HeaderDesc.TextTransparency = 1
+        Do.Tween(HeaderTitle, { TextTransparency = 0 }, 0.35)
+        Do.Tween(HeaderDesc, { TextTransparency = 0 }, 0.35)
+    end
+
+    if SearchEnabled then
+        RegisterSearch = function(Entry)
+            table.insert(SearchEntries, Entry)
+        end
+
+        local SearchFrame = Instance.new("Frame")
+        SearchFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        SearchFrame.BackgroundTransparency = 0.3
+        SearchFrame.BorderSizePixel = 0
+        SearchFrame.LayoutOrder = 2
+        SearchFrame.Size = UDim2.fromOffset(280, 26)
+        SearchFrame.Parent = Topbar
+
+        local SearchCorner = Instance.new("UICorner")
+        SearchCorner.CornerRadius = UDim.new(0, 4)
+        SearchCorner.Parent = SearchFrame
+
+        local SearchStroke = Instance.new("UIStroke")
+        SearchStroke.Color = Color3.fromRGB(120, 120, 120)
+        SearchStroke.Parent = SearchFrame
+
+        local SearchIcon = Instance.new("ImageLabel")
+        SearchIcon.AnchorPoint = Vector2.new(0, 0.5)
+        SearchIcon.BackgroundTransparency = 1
+        SearchIcon.BorderSizePixel = 0
+        SearchIcon.Position = UDim2.new(0, 14, 0.5, 0)
+        SearchIcon.Size = UDim2.fromOffset(14, 14)
+        SearchIcon.ImageColor3 = Color3.fromRGB(150, 150, 150)
+        SearchIcon.Parent = SearchFrame
+
+        Do.ApplyIcon(SearchIcon, "search")
+
+        local SearchBox = Instance.new("TextBox")
+        SearchBox.BackgroundTransparency = 1
+        SearchBox.BorderSizePixel = 0
+        SearchBox.ClearTextOnFocus = false
+        SearchBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+        SearchBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+        SearchBox.PlaceholderText = "Search..."
+        SearchBox.Position = UDim2.fromOffset(36, 0)
+        SearchBox.Size = UDim2.new(1, -46, 1, 0)
+        SearchBox.Text = ""
+        SearchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+        SearchBox.TextSize = 15
+        SearchBox.TextXAlignment = Enum.TextXAlignment.Left
+        SearchBox.TextTruncate = Enum.TextTruncate.AtEnd
+        SearchBox.Parent = SearchFrame
+
+        local Results = Instance.new("Frame")
+        Results.AutomaticSize = Enum.AutomaticSize.Y
+        Results.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+        Results.BorderSizePixel = 0
+        Results.Size = UDim2.fromOffset(280, 0)
+        Results.Visible = false
+        Results.ZIndex = 50
+        Results.Parent = WindowFrame
+
+        local ResultsCorner = Instance.new("UICorner")
+        ResultsCorner.CornerRadius = UDim.new(0, 4)
+        ResultsCorner.Parent = Results
+
+        local ResultsStroke = Instance.new("UIStroke")
+        ResultsStroke.Color = Color3.fromRGB(120, 120, 120)
+        ResultsStroke.Parent = Results
+
+        local ResultsPadding = Instance.new("UIPadding")
+        ResultsPadding.PaddingTop = UDim.new(0, 4)
+        ResultsPadding.PaddingBottom = UDim.new(0, 4)
+        ResultsPadding.PaddingLeft = UDim.new(0, 4)
+        ResultsPadding.PaddingRight = UDim.new(0, 4)
+        ResultsPadding.Parent = Results
+
+        local ResultsLayout = Instance.new("UIListLayout")
+        ResultsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        ResultsLayout.Padding = UDim.new(0, 2)
+        ResultsLayout.Parent = Results
+
+        local Current = {}
+
+        local function Jump(Entry)
+            SearchBox.Text = ""
+            Results.Visible = false
+            SearchBox:ReleaseFocus()
+
+            Entry.Tab:SetActive()
+
+            task.spawn(function()
+                task.wait()
+
+                local Side = Entry.Frame.Parent
+
+                if Side and Side:IsA("ScrollingFrame") then
+                    local Y = Entry.Frame.AbsolutePosition.Y - Side.AbsolutePosition.Y + Side.CanvasPosition.Y - 8
+                    Do.Tween(Side, { CanvasPosition = Vector2.new(0, math.max(Y, 0)) }, 0.4)
+                end
+
+                Do.Tween(Entry.Stroke, { Color = Accent }, 0.3)
+                task.wait(1)
+                Do.Tween(Entry.Stroke, { Color = Color3.fromRGB(120, 120, 120) }, 0.5)
+            end)
+        end
+
+        local function Refresh()
+            for _, Obj in ipairs(Results:GetChildren()) do
+                if Obj:IsA("TextButton") or Obj:IsA("TextLabel") then Obj:Destroy() end
+            end
+
+            Current = {}
+
+            local Query = (SearchBox.Text:lower():gsub("^%s+", ""):gsub("%s+$", ""))
+
+            if Query == "" then
+                Results.Visible = false
+                return
+            end
+
+            for _, Entry in ipairs(SearchEntries) do
+                local Start = Entry.Text:lower():find(Query, 1, true)
+
+                if Start then
+                    Entry.Score = Start == 1 and 1 or 2
+                    table.insert(Current, Entry)
+                end
+            end
+
+            table.sort(Current, function(a, b)
+                if a.Score ~= b.Score then return a.Score < b.Score end
+                return a.Text:lower() < b.Text:lower()
+            end)
+
+            for Index = #Current, 7, -1 do
+                table.remove(Current, Index)
+            end
+
+            Results.Position = UDim2.fromOffset(
+                SearchFrame.AbsolutePosition.X + SearchFrame.AbsoluteSize.X - 280 - WindowFrame.AbsolutePosition.X,
+                SearchFrame.AbsolutePosition.Y + SearchFrame.AbsoluteSize.Y + 6 - WindowFrame.AbsolutePosition.Y
+            )
+
+            if #Current == 0 then
+                local Empty = Instance.new("TextLabel")
+                Empty.BackgroundTransparency = 1
+                Empty.BorderSizePixel = 0
+                Empty.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+                Empty.Size = UDim2.new(1, 0, 0, 28)
+                Empty.Text = "No results"
+                Empty.TextColor3 = Color3.fromRGB(120, 120, 120)
+                Empty.TextSize = 15
+                Empty.ZIndex = 51
+                Empty.Parent = Results
+            end
+
+            for Index, Entry in ipairs(Current) do
+                local Row = Instance.new("TextButton")
+                Row.AutoButtonColor = false
+                Row.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+                Row.BackgroundTransparency = Index == 1 and 0.85 or 1
+                Row.BorderSizePixel = 0
+                Row.LayoutOrder = Index
+                Row.Size = UDim2.new(1, 0, 0, 36)
+                Row.Text = ""
+                Row.ZIndex = 51
+                Row.Parent = Results
+
+                local RowCorner = Instance.new("UICorner")
+                RowCorner.CornerRadius = UDim.new(0, 6)
+                RowCorner.Parent = Row
+
+                local RowTitle = Instance.new("TextLabel")
+                RowTitle.BackgroundTransparency = 1
+                RowTitle.BorderSizePixel = 0
+                RowTitle.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+                RowTitle.Position = UDim2.fromOffset(8, 3)
+                RowTitle.Size = UDim2.new(1, -16, 0, 16)
+                RowTitle.Text = Entry.Text
+                RowTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+                RowTitle.TextSize = 15
+                RowTitle.TextTruncate = Enum.TextTruncate.AtEnd
+                RowTitle.TextXAlignment = Enum.TextXAlignment.Left
+                RowTitle.ZIndex = 52
+                RowTitle.Parent = Row
+
+                local RowPath = Instance.new("TextLabel")
+                RowPath.BackgroundTransparency = 1
+                RowPath.BorderSizePixel = 0
+                RowPath.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+                RowPath.Position = UDim2.fromOffset(8, 19)
+                RowPath.Size = UDim2.new(1, -16, 0, 14)
+                RowPath.Text = Entry.Path
+                RowPath.TextColor3 = Color3.fromRGB(140, 140, 140)
+                RowPath.TextSize = 13
+                RowPath.TextTruncate = Enum.TextTruncate.AtEnd
+                RowPath.TextXAlignment = Enum.TextXAlignment.Left
+                RowPath.ZIndex = 52
+                RowPath.Parent = Row
+
+                Row.MouseEnter:Connect(function()
+                    Do.Tween(Row, { BackgroundTransparency = 0.85 }, 0.2)
+                end)
+
+                Row.MouseLeave:Connect(function()
+                    Do.Tween(Row, { BackgroundTransparency = 1 }, 0.2)
+                end)
+
+                Row.Activated:Connect(function()
+                    Jump(Entry)
+                end)
+            end
+
+            Results.Visible = true
+        end
+
+        table.insert(Connection, SearchBox:GetPropertyChangedSignal("Text"):Connect(Refresh))
+
+        table.insert(Connection, SearchBox.Focused:Connect(function()
+            Do.Tween(SearchStroke, { Color = Accent }, 0.3)
+            Refresh()
+        end))
+
+        table.insert(Connection, SearchBox.FocusLost:Connect(function(Enter)
+            Do.Tween(SearchStroke, { Color = Color3.fromRGB(120, 120, 120) }, 0.3)
+
+            if Enter and Current[1] then
+                Jump(Current[1])
+                return
+            end
+
+            task.delay(0.2, function()
+                if not SearchBox:IsFocused() then
+                    Results.Visible = false
+                end
+            end)
+        end))
+    end
+
     local Content2 = Instance.new("Frame")
-    Content2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Content2.BackgroundTransparency = 1
     Content2.BorderSizePixel = 0
-    Content2.LayoutOrder = 2
+    Content2.LayoutOrder = 3
     Content2.Size = UDim2.fromOffset(105, 40)
     Content2.Parent = Topbar
 
     local Content2Layout = Instance.new("UIListLayout")
     Content2Layout.FillDirection = Enum.FillDirection.Horizontal
+    Content2Layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
     Content2Layout.VerticalAlignment = Enum.VerticalAlignment.Center
     Content2Layout.SortOrder = Enum.SortOrder.LayoutOrder
     Content2Layout.Padding = UDim.new(0, 3)
     Content2Layout.Parent = Content2
 
-    -- Minimize
+    local Content2Padding = Instance.new("UIPadding")
+    Content2Padding.PaddingRight = UDim.new(0, 8)
+    Content2Padding.Parent = Content2
+
     local Minimize = Instance.new("Frame")
-    Minimize.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Minimize.BackgroundTransparency = 1
     Minimize.BorderSizePixel = 0
     Minimize.LayoutOrder = 1
@@ -695,23 +1033,17 @@ function Kortonic:CreateWindow(Info)
     Minimize.Parent = Content2
 
     local MinimizeCorner = Instance.new("UICorner")
-    MinimizeCorner.CornerRadius = UDim.new(0, 4)
+    MinimizeCorner.CornerRadius = UDim.new(0, 6)
     MinimizeCorner.Parent = Minimize
 
     local Image = Instance.new("ImageLabel")
     Image.AnchorPoint = Vector2.new(0.5, 0.5)
-    Image.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Image.BackgroundTransparency = 1
     Image.BorderSizePixel = 0
     Image.Position = UDim2.fromScale(0.5, 0.5)
     Image.Size = UDim2.new(1, -15, 1, -15)
     Image.Image = "rbxassetid://10734896206"
     Image.Parent = Minimize
-
-    local MinimizeOutline = Instance.new("UIStroke")
-    MinimizeOutline.Color = Color3.fromRGB(120, 120, 120)
-    MinimizeOutline.Transparency = 1
-    MinimizeOutline.Parent = Minimize
 
     local BTN = Instance.new("TextButton")
     BTN.BackgroundTransparency = 1
@@ -720,16 +1052,13 @@ function Kortonic:CreateWindow(Info)
     BTN.Parent = Minimize
 
     table.insert(Connection, BTN.Activated:Connect(function()
-        SG.Enabled = false
-        task.wait()
-        MinimizeOutline.Transparency = 1
+        WindowFrame.Visible = false
+        Do.Tween(Minimize, { BackgroundTransparency = 1 }, 0.01)
     end))
 
-    Do.Hover(Minimize, MinimizeOutline)
+    Do.HoverFill(Minimize, Color3.fromRGB(150, 150, 150), 0.85)
 
-    -- Resize
     local Resize = Instance.new("Frame")
-    Resize.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Resize.BackgroundTransparency = 1
     Resize.BorderSizePixel = 0
     Resize.LayoutOrder = 2
@@ -737,23 +1066,17 @@ function Kortonic:CreateWindow(Info)
     Resize.Parent = Content2
 
     local ResizeCorner = Instance.new("UICorner")
-    ResizeCorner.CornerRadius = UDim.new(0, 4)
+    ResizeCorner.CornerRadius = UDim.new(0, 6)
     ResizeCorner.Parent = Resize
 
     local Image2 = Instance.new("ImageLabel")
     Image2.AnchorPoint = Vector2.new(0.5, 0.5)
-    Image2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Image2.BackgroundTransparency = 1
     Image2.BorderSizePixel = 0
     Image2.Position = UDim2.fromScale(0.5, 0.5)
     Image2.Size = UDim2.fromOffset(18, 18)
     Image2.Image = "rbxassetid://10734895698"
     Image2.Parent = Resize
-
-    local ResizeOutline = Instance.new("UIStroke")
-    ResizeOutline.Color = Color3.fromRGB(120, 120, 120)
-    ResizeOutline.Transparency = 1
-    ResizeOutline.Parent = Resize
 
     local BTN2 = Instance.new("TextButton")
     BTN2.BackgroundTransparency = 1
@@ -773,11 +1096,9 @@ function Kortonic:CreateWindow(Info)
         }, 0.5)
     end))
 
-    Do.Hover(Resize, ResizeOutline)
+    Do.HoverFill(Resize, Color3.fromRGB(150, 150, 150), 0.85)
 
-    -- Close
     local Close = Instance.new("Frame")
-    Close.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Close.BackgroundTransparency = 1
     Close.BorderSizePixel = 0
     Close.LayoutOrder = 3
@@ -785,23 +1106,17 @@ function Kortonic:CreateWindow(Info)
     Close.Parent = Content2
 
     local CloseCorner = Instance.new("UICorner")
-    CloseCorner.CornerRadius = UDim.new(0, 4)
+    CloseCorner.CornerRadius = UDim.new(0, 6)
     CloseCorner.Parent = Close
 
     local Image3 = Instance.new("ImageLabel")
     Image3.AnchorPoint = Vector2.new(0.5, 0.5)
-    Image3.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     Image3.BackgroundTransparency = 1
     Image3.BorderSizePixel = 0
     Image3.Position = UDim2.fromScale(0.5, 0.5)
     Image3.Size = UDim2.fromOffset(20, 20)
     Image3.Image = "rbxassetid://10747384394"
     Image3.Parent = Close
-
-    local CloseOutline = Instance.new("UIStroke")
-    CloseOutline.Color = Color3.fromRGB(120, 120, 120)
-    CloseOutline.Transparency = 1
-    CloseOutline.Parent = Close
 
     local BTN3 = Instance.new("TextButton")
     BTN3.BackgroundTransparency = 1
@@ -823,85 +1138,53 @@ function Kortonic:CreateWindow(Info)
         end
 
         table.clear(Connection)
+        table.clear(KeybindRegistry)
     end))
 
-    Do.Hover(Close, CloseOutline)
+    Do.HoverFill(Close, Color3.fromRGB(255, 80, 80), 0.75)
 
-    -- Left Content
     local LeftContent = Instance.new("Frame")
-    LeftContent.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     LeftContent.BackgroundTransparency = 1
     LeftContent.BorderSizePixel = 0
-    LeftContent.Position = Info.Compact and UDim2.fromOffset(12, 48) or UDim2.fromOffset(12, 48)
-    LeftContent.Size = Info.Compact and UDim2.new(0, 50, 1, -56) or UDim2.new(0, 150, 1, -56)
+    LeftContent.Position = UDim2.fromOffset(0, 41)
+    LeftContent.Size = UDim2.new(0, SidebarWidth, 1, -56)
     LeftContent.Parent = WindowFrame
-
-    local LeftContentOutline = Instance.new("UIStroke")
-    LeftContentOutline.Color = Color3.fromRGB(120, 120, 120)
-    LeftContentOutline.Parent = LeftContent
-
-    local LeftContentCorner = Instance.new("UICorner")
-    LeftContentCorner.CornerRadius = UDim.new(0, 6)
-    LeftContentCorner.Parent = LeftContent
 
     local LeftContentLayout = Instance.new("UIListLayout")
     LeftContentLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
     LeftContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    LeftContentLayout.Padding = UDim.new(0, 1)
+    LeftContentLayout.Padding = UDim.new(0, 0)
     LeftContentLayout.Parent = LeftContent
 
-    -- TabContent
     local TabContent = Instance.new("ScrollingFrame")
     TabContent.Active = true
-    TabContent.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     TabContent.BackgroundTransparency = 1
     TabContent.BorderSizePixel = 0
     TabContent.LayoutOrder = 2
-    TabContent.Size = UDim2.new(1, 0, 1, -51)
+    TabContent.Size = UDim2.new(1, 0, 1, -50)
     TabContent.CanvasSize = UDim2.fromScale(0, 0)
     TabContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    TabContent.ScrollBarThickness = 6
-    TabContent.ScrollBarImageColor3 = Color3.fromRGB(0, 0, 0)
+    TabContent.ScrollBarThickness = 0
     TabContent.Parent = LeftContent
-
-    local TabCorner = Instance.new("UICorner")
-    TabCorner.CornerRadius = UDim.new(0, 0)
-    TabCorner.TopRightRadius = UDim.new(0, 6)
-    TabCorner.TopLeftRadius = UDim.new(0, 6)
-    TabCorner.Parent = TabContent
-
-    local TabContentOutline = Instance.new("UIStroke")
-    TabContentOutline.Color = Color3.fromRGB(120, 120, 120)
-    TabContentOutline.Parent = TabContent
-
-    local TabPadding = Instance.new("UIPadding")
-    TabPadding.PaddingTop = UDim.new(0, 6)
-    TabPadding.Parent = TabContent
 
     local TabLayout = Instance.new("UIListLayout")
     TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
     TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    TabLayout.Padding = UDim.new(0, 7)
+    TabLayout.Padding = UDim.new(0, 0)
     TabLayout.Parent = TabContent
 
-    -- Player Info Frame
     local LocalPlayer = Instance.new("Frame")
-    LocalPlayer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     LocalPlayer.BackgroundTransparency = 1
     LocalPlayer.BorderSizePixel = 0
     LocalPlayer.LayoutOrder = 3
     LocalPlayer.Size = UDim2.new(1, 0, 0, 50)
     LocalPlayer.Parent = LeftContent
 
-    local LocalPlayerOutline = Instance.new("UIStroke")
-    LocalPlayerOutline.Color = Color3.fromRGB(120, 120, 120)
-    LocalPlayerOutline.Parent = LocalPlayer
-
-    local LocalPlayerCorner = Instance.new("UICorner")
-    LocalPlayerCorner.CornerRadius = UDim.new(0, 0)
-    LocalPlayerCorner.BottomRightRadius = UDim.new(0, 6)
-    LocalPlayerCorner.BottomLeftRadius = UDim.new(0, 6)
-    LocalPlayerCorner.Parent = LocalPlayer
+    local LocalPlayerLine = Instance.new("Frame")
+    LocalPlayerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    LocalPlayerLine.BorderSizePixel = 0
+    LocalPlayerLine.Size = UDim2.new(1, 0, 0, 1)
+    LocalPlayerLine.Parent = LocalPlayer
 
     local LocalPlayerBTN = Instance.new("TextButton")
     LocalPlayerBTN.BackgroundTransparency = 1
@@ -1141,38 +1424,12 @@ function Kortonic:CreateWindow(Info)
         Do.Tween(UserPanel, { GroupTransparency = 0 }, 0.3)
     end))
 
-    if not Kortonic.IsCompact then
-        local PlayerName = Instance.new("TextLabel")
-        PlayerName.AnchorPoint = Vector2.new(0.5, 0.5)
-        PlayerName.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        PlayerName.BackgroundTransparency = 1
-        PlayerName.Position = UDim2.fromScale(0.64, 0.5)
-        PlayerName.Size = UDim2.fromOffset(90, 18)
-        PlayerName.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
-        PlayerName.Text = Player.DisplayName or "N/A"
-        PlayerName.TextColor3 = Color3.fromRGB(255, 255, 255)
-        PlayerName.TextScaled = true
-        PlayerName.TextWrapped = true
-        PlayerName.TextXAlignment = Enum.TextXAlignment.Left
-        PlayerName.RichText = true
-        PlayerName.Parent = LocalPlayer
-    end
-
     local PlayerCharacter = Instance.new("ViewportFrame")
-    PlayerCharacter.AnchorPoint = Kortonic.IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(1, 0.5)
-    PlayerCharacter.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    PlayerCharacter.AnchorPoint = Vector2.new(0.5, 0.5)
     PlayerCharacter.BackgroundTransparency = 1
-    PlayerCharacter.Position = Kortonic.IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.fromScale(0.3, 0.5)
+    PlayerCharacter.Position = UDim2.fromScale(0.5, 0.5)
     PlayerCharacter.Size = UDim2.fromOffset(40, 40)
     PlayerCharacter.Parent = LocalPlayer
-
-    local PlayerCharacterCorner = Instance.new("UICorner")
-    PlayerCharacterCorner.CornerRadius = UDim.new(0, 4)
-    PlayerCharacterCorner.Parent = PlayerCharacter
-
-    local PlayerCharacterOutline = Instance.new("UIStroke")
-    PlayerCharacterOutline.Color = Color3.fromRGB(120, 120, 120)
-    PlayerCharacterOutline.Parent = PlayerCharacter
 
     local World = Instance.new("WorldModel", PlayerCharacter)
 
@@ -1199,10 +1456,8 @@ function Kortonic:CreateWindow(Info)
 	    local Root = Character:WaitForChild("HumanoidRootPart", 10)
 	    if not Root or Id ~= BuildId then return end
 	
-	    local Waited = 0
-	    while Id == BuildId and Character.Parent and not Player:HasAppearanceLoaded() and Waited < 10 do
+	    while Id == BuildId and Character.Parent and not Player:HasAppearanceLoaded() do
 	        task.wait(0.1)
-	        Waited += 0.1
 	    end
 	
 	    if Id ~= BuildId or not Character.Parent then return end
@@ -1265,51 +1520,39 @@ function Kortonic:CreateWindow(Info)
 	end))
 
     local RightContent = Instance.new("Frame")
-    RightContent.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     RightContent.BackgroundTransparency = 1
     RightContent.BorderSizePixel = 0
-    RightContent.Position = UDim2.fromOffset(LeftContent.AbsoluteSize.X + 22, 48)
-    RightContent.Size = UDim2.new(1, -LeftContent.AbsoluteSize.X + -30, 1, -56)
+    RightContent.Position = UDim2.fromOffset(SidebarWidth + 1, 41)
+    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -56)
     RightContent.Parent = WindowFrame
-
-    local RightContentOutline = Instance.new("UIStroke")
-    RightContentOutline.Color = Color3.fromRGB(120, 120, 120)
-    RightContentOutline.Parent = RightContent
-
-    local RightContentCorner = Instance.new("UICorner")
-    RightContentCorner.CornerRadius = UDim.new(0, 6)
-    RightContentCorner.Parent = RightContent
 
     local SelectedTab = nil
     local TabWindow = nil
 
     function Window:AddTab(Info)
         local Tab = {}
+        local TabInfo = Info
 
         local TabFrame = Instance.new("Frame")
         TabFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
         TabFrame.BackgroundTransparency = 1
-        TabFrame.Size = Kortonic.IsCompact and UDim2.new(1, -10, 0, 35) or UDim2.new(1, -10, 0, 40)
+        TabFrame.Size = UDim2.new(1, 0, 0, 45)
         TabFrame.Parent = TabContent
 
         local SelectedLine = Instance.new("Frame")
-        SelectedLine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        SelectedLine.BackgroundColor3 = Color3.fromRGB(36, 96, 200)
         SelectedLine.BorderSizePixel = 0
         SelectedLine.AnchorPoint = Vector2.new(1, 0.5)
         SelectedLine.Position = UDim2.new(0, 3.5, 0.5, 0)
         SelectedLine.Size = UDim2.new(0, 2.5, 0, 0)
         SelectedLine.Parent = TabFrame
 
-        local Content1Corner = Instance.new("UICorner")
-        Content1Corner.CornerRadius = UDim.new(0, 4)
-        Content1Corner.Parent = TabFrame
-
         local TabIcon = Instance.new("ImageLabel")
-        TabIcon.AnchorPoint = Kortonic.IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(1, 0.5)
+        TabIcon.AnchorPoint = Vector2.new(0.5, 0.5)
         TabIcon.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
         TabIcon.BackgroundTransparency = 1
         TabIcon.BorderSizePixel = 0
-        TabIcon.Position = Kortonic.IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.fromScale(0.2, 0.5)
+        TabIcon.Position = UDim2.fromScale(0.5, 0.5)
         TabIcon.Size = UDim2.fromOffset(20, 20)
         TabIcon.Image = Info.Icon or "rbxassetid://10734975486"
         TabIcon.Parent = TabFrame
@@ -1329,24 +1572,6 @@ function Kortonic:CreateWindow(Info)
 		end
 
         if not Info.Icon then TabIcon:Destroy() end
-
-        local TabText = Instance.new("TextLabel")
-        TabText.AnchorPoint = Vector2.new(0.5, 0.5)
-        TabText.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        TabText.BackgroundTransparency = 1
-        TabText.BorderSizePixel = 0
-        TabText.Position = UDim2.fromScale(0.62, 0.5)
-        TabText.Size = UDim2.new(1, -40, 0, 18)
-        TabText.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
-        TabText.Text = Info.Text or "Tab"
-        TabText.TextColor3 = Color3.fromRGB(255, 255, 255)
-        TabText.TextScaled = true
-        TabText.TextWrapped = true
-        TabText.TextXAlignment = Enum.TextXAlignment.Left
-        TabText.RichText = true
-        TabText.Parent = TabFrame
-
-        if Kortonic.IsCompact then TabText:Destroy() end
         
         local BTN = Instance.new("TextButton")
         BTN.BackgroundTransparency = 1
@@ -2300,10 +2525,10 @@ function Kortonic:CreateWindow(Info)
             end
 
             -- Button
-            function GroupBox:AddButton(Table)
+            function GroupBox:AddButton(Info)
                 local Button = {}
 
-                local Disabled = Table.Disabled == true
+                local Disabled = Info.Disabled == true
 
                 local ButtonFrame = Instance.new("Frame", Content)
                 ButtonFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -2339,21 +2564,21 @@ function Kortonic:CreateWindow(Info)
 
                 local ButtonIcon
 
-                if Table.Icon then
+                if Info.Icon then
                     ButtonIcon = Instance.new("ImageLabel", ContentHolder)
                     ButtonIcon.BackgroundTransparency = 1
                     ButtonIcon.Size = UDim2.fromOffset(18, 18)
                     ButtonIcon.LayoutOrder = 1
 
-                    if OnlineFetchIcons and OnlineIcons and Table.Icon then
-                        local Success, Asset = pcall(OnlineIcons.GetAsset, Table.Icon)
+                    if OnlineFetchIcons and OnlineIcons and Info.Icon then
+                        local Success, Asset = pcall(OnlineIcons.GetAsset, Info.Icon)
 
                         if Success and Asset then
                             ButtonIcon.Image = Asset.Url
                             ButtonIcon.ImageRectSize = Asset.ImageRectSize
                             ButtonIcon.ImageRectOffset = Asset.ImageRectOffset
                         else
-                            ButtonIcon.Image = Table.Icon
+                            ButtonIcon.Image = Info.Icon
                         end
                     else
                         ButtonIcon:Destroy()
@@ -2365,7 +2590,7 @@ function Kortonic:CreateWindow(Info)
                 ButtonText.BackgroundTransparency = 1
                 ButtonText.Size = UDim2.new(0, 0, 0, 12)
                 ButtonText.TextColor3 = Color3.fromRGB(255, 255, 255)
-                ButtonText.Text = Table.Text or "Button!"
+                ButtonText.Text = Info.Text or "Button!"
                 ButtonText.TextScaled = true
 				ButtonText.RichText = true
                 ButtonText.TextSize = 14
@@ -2375,8 +2600,8 @@ function Kortonic:CreateWindow(Info)
                 BTN.Activated:Connect(function()
                     if Disabled then return end
 
-                    if Table.Callback then
-                        Table.Callback()
+                    if Info.Callback then
+                        Info.Callback()
                     end
 
                     Do.Tween(ButtonOutline, {Transparency = 0.2}, 0.15).Completed:Wait()
@@ -5181,6 +5406,45 @@ function Kortonic:CreateWindow(Info)
                 return Divider
             end
 
+            if SearchEnabled then
+                local Methods = { "AddToggle", "AddButton", "AddSlider", "AddDropdown", "AddInput", "AddLabel" }
+
+                for _, Method in ipairs(Methods) do
+                    local Original = GroupBox[Method]
+
+                    GroupBox[Method] = function(self, ...)
+                        local Result = Original(self, ...)
+                        local Args = { ... }
+                        local Text
+
+                        for _, Arg in ipairs(Args) do
+                            if type(Arg) == "table" and type(Arg.Text) == "string" then
+                                Text = Arg.Text
+                                break
+                            end
+                        end
+
+                        if not Text and type(Args[1]) == "string" then
+                            Text = Args[1]
+                        end
+
+                        if Text and Text ~= "" then
+                            Text = Text:gsub("<[^>]+>", "")
+
+                            pcall(RegisterSearch, {
+                                Text = Text,
+                                Path = ((TabInfo and TabInfo.Text) or "Tab") .. " › " .. (Info.Text or "GroupBox"),
+                                Tab = Tab,
+                                Frame = GroupBoxFrame,
+                                Stroke = GroupBoxOutline,
+                            })
+                        end
+
+                        return Result
+                    end
+                end
+            end
+
             return GroupBox
         end
 
@@ -5204,12 +5468,6 @@ function Kortonic:CreateWindow(Info)
             end
         end
 
-        function Tab:SetText(v)
-            if TabText then
-                TabText = v
-            end
-        end
-
         function Tab:SetActive()
             if TabWindow then TabWindow.Visible = false end
 
@@ -5223,6 +5481,8 @@ function Kortonic:CreateWindow(Info)
             TabContents.Visible = true
             SelectedTab.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
             SelectedTab.BackgroundTransparency = 0.8
+
+            SetHeader(Info.Text or "Tab", Info.Description)
         end
 
         table.insert(Connection, TabFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
@@ -5236,18 +5496,7 @@ function Kortonic:CreateWindow(Info)
 
         table.insert(Connection, BTN.Activated:Connect(function()
             if SelectedTab == TabFrame then return end
-            if TabWindow then TabWindow.Visible = false end
-
-            if SelectedTab then
-                SelectedTab.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
-                SelectedTab.BackgroundTransparency = 1
-            end
-
-            SelectedTab = TabFrame
-            TabWindow = TabContents
-            TabContents.Visible = true
-            SelectedTab.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
-            SelectedTab.BackgroundTransparency = 0.8
+            Tab:SetActive()
         end))
 
         if not SelectedTab then
