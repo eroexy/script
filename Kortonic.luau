@@ -1458,26 +1458,26 @@ function Kortonic:CreateWindow(Info)
 	    if not Root or Id ~= BuildId then return end
 	
 	    while Id == BuildId and Character.Parent and not Player:HasAppearanceLoaded() do
-            task.wait(0.05)
-        end
-
-        if Id ~= BuildId or not Character.Parent then return end
-
-        local Humanoid = Character:FindFirstChildOfClass("Humanoid")
-
-        if Humanoid then
-            local Success = pcall(function()
-                Humanoid:GetAppliedDescription()
-            end)
-
-            if not Success then
-                task.wait(0.05)
-            end
-        end
-
-        task.wait(0.05)
-
-        if Id ~= BuildId or not Character.Parent then return end
+	        task.wait(0.05)
+	    end
+	
+	    if Id ~= BuildId or not Character.Parent then return end
+	
+	    local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+	
+	    if Humanoid then
+	        local Success = pcall(function()
+	            Humanoid:GetAppliedDescription()
+	        end)
+	
+	        if not Success then
+	            task.wait(0.05)
+	        end
+	    end
+	
+	    task.wait(0.05)
+	
+	    if Id ~= BuildId or not Character.Parent then return end
 	
 	    for _, Object in ipairs(Character:GetDescendants()) do
 	        Object.Archivable = true
@@ -1486,6 +1486,24 @@ function Kortonic:CreateWindow(Info)
 	
 	    local Clone = Character:Clone()
 	    if not Clone then return end
+	
+	    for _, Object in ipairs(Clone:GetDescendants()) do
+	        if Object:IsA("Sound") then
+	            Object.Playing = false
+	            Object.Volume = 0
+	        end
+	    end
+	
+	    Clone.DescendantAdded:Connect(function(Object)
+	        if Object:IsA("Sound") then
+	            task.defer(function()
+	                Object.Playing = false
+	                Object.Volume = 0
+	                Object:Destroy()
+	            end)
+	        end
+	    end)
+	
 	    Clone.Parent = World
 	
 	    local Parts = {}
