@@ -157,6 +157,22 @@ Do.ApplyIcon = function(ImageLabel, Icon)
     ImageLabel.Image = Icon
 end
 
+local KeybindRegistry = {}
+
+Do.FindConflicts = function(KeyName, Self)
+    local Found = {}
+
+    if KeyName == "None" then return Found end
+
+    for _, Entry in ipairs(KeybindRegistry) do
+        if Entry ~= Self and Entry.GetKey() == KeyName then
+            table.insert(Found, Entry)
+        end
+    end
+
+    return Found
+end
+
 local SaveQueued = false
 
 function Kortonic:GetPath()
@@ -315,6 +331,234 @@ function Kortonic:CreateWindow(Info)
     SG.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
     local Window = {}
+
+        local ActiveDialog
+
+    local function ShowDialog(Info)
+        Info = Info or {}
+
+        if ActiveDialog then
+            ActiveDialog:Close(true)
+        end
+
+        local Dialog = {}
+        local Closing = false
+        local Conns = {}
+
+        local Overlay = Instance.new("TextButton")
+        Overlay.AutoButtonColor = false
+        Overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        Overlay.BackgroundTransparency = 1
+        Overlay.BorderSizePixel = 0
+        Overlay.Size = UDim2.fromScale(1, 1)
+        Overlay.Text = ""
+        Overlay.ZIndex = 200
+        Overlay.Parent = SG
+
+        local Panel = Instance.new("CanvasGroup")
+        Panel.Active = true
+        Panel.AnchorPoint = Vector2.new(0.5, 0.5)
+        Panel.AutomaticSize = Enum.AutomaticSize.Y
+        Panel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        Panel.BorderSizePixel = 0
+        Panel.GroupTransparency = 1
+        Panel.Position = UDim2.fromScale(0.5, 0.5)
+        Panel.Size = UDim2.fromOffset(Info.Width or 460, 0)
+        Panel.Parent = Overlay
+
+        local PanelScale = Instance.new("UIScale")
+        PanelScale.Scale = 0.8
+        PanelScale.Parent = Panel
+
+        local PanelCorner = Instance.new("UICorner")
+        PanelCorner.CornerRadius = UDim.new(0, 12)
+        PanelCorner.Parent = Panel
+
+        local PanelStroke = Instance.new("UIStroke")
+        PanelStroke.Color = Color3.fromRGB(120, 120, 120)
+        PanelStroke.Transparency = 1
+        PanelStroke.Parent = Panel
+
+        local PanelPadding = Instance.new("UIPadding")
+        PanelPadding.PaddingTop = UDim.new(0, 20)
+        PanelPadding.PaddingBottom = UDim.new(0, 18)
+        PanelPadding.PaddingLeft = UDim.new(0, 22)
+        PanelPadding.PaddingRight = UDim.new(0, 22)
+        PanelPadding.Parent = Panel
+
+        local PanelLayout = Instance.new("UIListLayout")
+        PanelLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        PanelLayout.Padding = UDim.new(0, 10)
+        PanelLayout.Parent = Panel
+
+        local TitleLabel = Instance.new("TextLabel")
+        TitleLabel.BackgroundTransparency = 1
+        TitleLabel.BorderSizePixel = 0
+        TitleLabel.LayoutOrder = 1
+        TitleLabel.Size = UDim2.new(1, 0, 0, 26)
+        TitleLabel.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+        TitleLabel.Text = Info.Title or "Dialog"
+        TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        TitleLabel.TextSize = 24
+        TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+        TitleLabel.RichText = true
+        TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        TitleLabel.Parent = Panel
+
+        local DescriptionLabel = Instance.new("TextLabel")
+        DescriptionLabel.AutomaticSize = Enum.AutomaticSize.Y
+        DescriptionLabel.BackgroundTransparency = 1
+        DescriptionLabel.BorderSizePixel = 0
+        DescriptionLabel.LayoutOrder = 2
+        DescriptionLabel.Size = UDim2.new(1, 0, 0, 0)
+        DescriptionLabel.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+        DescriptionLabel.Text = Info.Description or ""
+        DescriptionLabel.TextColor3 = Color3.fromRGB(190, 190, 190)
+        DescriptionLabel.TextSize = 18
+        DescriptionLabel.TextWrapped = true
+        DescriptionLabel.RichText = true
+        DescriptionLabel.TextXAlignment = Enum.TextXAlignment.Left
+        DescriptionLabel.TextYAlignment = Enum.TextYAlignment.Top
+        DescriptionLabel.Visible = (Info.Description or "") ~= ""
+        DescriptionLabel.Parent = Panel
+
+        local DividerLine = Instance.new("Frame")
+        DividerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        DividerLine.BorderSizePixel = 0
+        DividerLine.LayoutOrder = 3
+        DividerLine.Size = UDim2.new(1, 0, 0, 1)
+        DividerLine.Parent = Panel
+
+        local ButtonRow = Instance.new("Frame")
+        ButtonRow.BackgroundTransparency = 1
+        ButtonRow.BorderSizePixel = 0
+        ButtonRow.LayoutOrder = 4
+        ButtonRow.Size = UDim2.new(1, 0, 0, 36)
+        ButtonRow.Parent = Panel
+
+        local ButtonLayout = Instance.new("UIListLayout")
+        ButtonLayout.FillDirection = Enum.FillDirection.Horizontal
+        ButtonLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+        ButtonLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        ButtonLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        ButtonLayout.Padding = UDim.new(0, 8)
+        ButtonLayout.Parent = ButtonRow
+
+        function Dialog:Close(Instant)
+            if Closing then return end
+            Closing = true
+
+            if ActiveDialog == Dialog then
+                ActiveDialog = nil
+            end
+
+            for _, Conn in ipairs(Conns) do
+                Conn:Disconnect()
+            end
+
+            if Instant then
+                Overlay:Destroy()
+                return
+            end
+
+            Do.Tween(Overlay, { BackgroundTransparency = 1 }, 0.35)
+            Do.Tween(PanelStroke, { Transparency = 1 }, 0.35)
+            Do.Tween(PanelScale, { Scale = 0.8 }, 0.35)
+            Do.Tween(Panel, { GroupTransparency = 1 }, 0.35).Completed:Once(function()
+                Overlay:Destroy()
+            end)
+        end
+
+        local function Dismiss()
+            if Closing then return end
+            Dialog:Close()
+
+            if Info.OnDismiss then
+                task.spawn(Info.OnDismiss)
+            end
+        end
+
+        local Buttons = Info.Buttons or { { Text = "OK", Primary = true } }
+
+        for Index, Data in ipairs(Buttons) do
+            local Primary = Data.Primary == true
+
+            local Btn = Instance.new("TextButton")
+            Btn.AutoButtonColor = false
+            Btn.AutomaticSize = Enum.AutomaticSize.X
+            Btn.BackgroundColor3 = Primary and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 150)
+            Btn.BackgroundTransparency = Primary and 0 or 1
+            Btn.BorderSizePixel = 0
+            Btn.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+            Btn.LayoutOrder = Index
+            Btn.Size = UDim2.fromOffset(0, 34)
+            Btn.Text = Data.Text or "Button"
+            Btn.TextColor3 = Primary and Color3.fromRGB(20, 20, 20) or Color3.fromRGB(255, 255, 255)
+            Btn.TextSize = 17
+            Btn.Parent = ButtonRow
+
+            local BtnPadding = Instance.new("UIPadding")
+            BtnPadding.PaddingLeft = UDim.new(0, 20)
+            BtnPadding.PaddingRight = UDim.new(0, 20)
+            BtnPadding.Parent = Btn
+
+            local BtnCorner = Instance.new("UICorner")
+            BtnCorner.CornerRadius = UDim.new(1, 0)
+            BtnCorner.Parent = Btn
+
+            local BtnStroke = Instance.new("UIStroke")
+            BtnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            BtnStroke.Color = Color3.fromRGB(120, 120, 120)
+            BtnStroke.Parent = Btn
+
+            table.insert(Conns, Btn.MouseEnter:Connect(function()
+                if Primary then
+                    Do.Tween(Btn, { BackgroundColor3 = Color3.fromRGB(225, 225, 225) }, 0.25)
+                else
+                    Do.Tween(Btn, { BackgroundTransparency = 0.85 }, 0.25)
+                end
+            end))
+
+            table.insert(Conns, Btn.MouseLeave:Connect(function()
+                if Primary then
+                    Do.Tween(Btn, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) }, 0.25)
+                else
+                    Do.Tween(Btn, { BackgroundTransparency = 1 }, 0.25)
+                end
+            end))
+
+            table.insert(Conns, Btn.Activated:Connect(function()
+                if Closing then return end
+                Dialog:Close()
+
+                if Data.Callback then
+                    task.spawn(Data.Callback)
+                end
+            end))
+        end
+
+        if Info.OutsideClickDismiss then
+            table.insert(Conns, Overlay.Activated:Connect(Dismiss))
+        end
+
+        table.insert(Conns, InputService.InputBegan:Connect(function(Input)
+            if Input.KeyCode == Enum.KeyCode.Escape then
+                Dismiss()
+            end
+        end))
+
+        Do.Tween(Overlay, { BackgroundTransparency = 0.5 }, 0.3)
+        Do.Tween(PanelStroke, { Transparency = 0 }, 0.4)
+        Do.Tween(PanelScale, { Scale = 1 }, 0.4)
+        Do.Tween(Panel, { GroupTransparency = 0 }, 0.3)
+
+        ActiveDialog = Dialog
+        return Dialog
+    end
+
+    function Window:Dialog(Info)
+        return ShowDialog(Info)
+    end
 
     -- Window
     local WindowFrame = Instance.new("Frame")
@@ -934,9 +1178,6 @@ function Kortonic:CreateWindow(Info)
 
     local Camera = Instance.new("Camera", PlayerCharacter)
     PlayerCharacter.CurrentCamera = Camera
-
-    local Character, Clone
-    local Parts = {}
 
     local SyncConnection
 	local BuildId = 0
@@ -1830,6 +2071,50 @@ function Kortonic:CreateWindow(Info)
 				
 				        if not Silent then FireChanged() end
 				    end
+
+                    local Entry = { Keybind = Keybind }
+
+				    function Entry.GetKey() return Key end
+				    function Entry.GetName() return ToggleText.Text end
+				    function Entry.Clear() Keybind:SetKey("None") end
+
+				    table.insert(KeybindRegistry, Entry)
+
+				    local function TryAssign(NewKey)
+				        NewKey = Parse(NewKey)
+
+				        local Conflicts = Do.FindConflicts(NewKey, Entry)
+
+				        if #Conflicts == 0 then
+				            SetKey(NewKey)
+				            return
+				        end
+
+				        Display()
+
+				        local Names = {}
+				        for _, C in ipairs(Conflicts) do
+				            table.insert(Names, C.GetName())
+				        end
+
+				        ShowDialog({
+				            Title = "Keybind already assigned",
+				            Description = "This binding is also assigned to: " .. table.concat(Names, ", ") .. ". What would you like to do?",
+				            OutsideClickDismiss = true,
+				            Buttons = {
+				                { Text = "Cancel" },
+				                {
+				                    Text = "Replace",
+				                    Primary = true,
+				                    Callback = function()
+				                        for _, C in ipairs(Conflicts) do C.Clear() end
+				                        SetKey(NewKey)
+				                    end,
+				                },
+				                { Text = "Keep Both", Callback = function() SetKey(NewKey) end },
+				            },
+				        })
+				    end
 				
 				    local function OpenMenu()
 				        if CloseMenu then return end
@@ -1958,7 +2243,7 @@ function Kortonic:CreateWindow(Info)
 				            end
 				
 				            Picking = false
-				            SetKey(KeyName)
+				            TryAssign(KeyName)
 				            return
 				        end
 				
@@ -2680,6 +2965,50 @@ function Kortonic:CreateWindow(Info)
 				            FireChanged()
 				        end
 				    end
+
+                    local Entry = { Keybind = Keybind }
+
+				    function Entry.GetKey() return Key end
+				    function Entry.GetName() return LabelText.Text end
+				    function Entry.Clear() Keybind:SetKey("None") end
+
+				    table.insert(KeybindRegistry, Entry)
+
+				    local function TryAssign(NewKey)
+				        NewKey = Parse(NewKey)
+
+				        local Conflicts = Do.FindConflicts(NewKey, Entry)
+
+				        if #Conflicts == 0 then
+				            SetKey(NewKey)
+				            return
+				        end
+
+				        Display()
+
+				        local Names = {}
+				        for _, C in ipairs(Conflicts) do
+				            table.insert(Names, C.GetName())
+				        end
+
+				        ShowDialog({
+				            Title = "Keybind already assigned",
+				            Description = "This binding is also assigned to: " .. table.concat(Names, ", ") .. ". What would you like to do?",
+				            OutsideClickDismiss = true,
+				            Buttons = {
+				                { Text = "Cancel" },
+				                {
+				                    Text = "Replace",
+				                    Primary = true,
+				                    Callback = function()
+				                        for _, C in ipairs(Conflicts) do C.Clear() end
+				                        SetKey(NewKey)
+				                    end,
+				                },
+				                { Text = "Keep Both", Callback = function() SetKey(NewKey) end },
+				            },
+				        })
+				    end
 				
 				    local function OpenMenu()
 				        if CloseMenu then return end
@@ -2822,7 +3151,7 @@ function Kortonic:CreateWindow(Info)
 				            end
 				
 				            Picking = false
-				            SetKey(KeyName)
+				            TryAssign(KeyName)
 				            return
 				        end
 				
