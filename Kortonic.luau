@@ -2100,9 +2100,14 @@ function Kortonic:CreateWindow(Info)
 
                 Toggle.Keybind = nil
 
-                function Toggle:AddKeybind(KInfo)
+                function Toggle:AddKeybind(Name, KInfo)
 				    if Toggle.Keybind then
 				        return Toggle.Keybind
+				    end
+				
+				    if type(Name) == "table" then
+				        KInfo = Name
+				        Name = nil
 				    end
 				
 				    KInfo = KInfo or {}
