@@ -244,48 +244,49 @@ function Kortonic:LoadConfig()
         return false
     end
 
-    for Name, Value in pairs(Data.Toggles or {}) do
-        local Toggle = self.Toggles[Name]
-        if Toggle then Toggle:SetValue(Value) end
-    end
+    local Ok2, Err = pcall(function()
+        for Name, Value in pairs(Data.Toggles or {}) do
+            local Toggle = self.Toggles[Name]
+            if Toggle then Toggle:SetValue(Value) end
+        end
 
-    for Name, Bind in pairs(Data.Keybinds or {}) do
-	    local Keybind = self.Keybinds[Name]
-	    if Keybind and type(Bind) == "table" then
-	        Keybind:SetValue(Bind.Key)
-	        Keybind:SetMode(Bind.Mode)
-	    end
-	end
-
-    for Name, Value in pairs(Data.Dropdowns or {}) do
-        local Dropdown = self.Dropdowns[Name]
-        if Dropdown then
-            if type(Dropdown.Value) == "table" then
-                Dropdown:SetValue(Value)
-            else
-                Dropdown:SetValue(Value[1])
+        for Name, Bind in pairs(Data.Keybinds or {}) do
+            local Keybind = self.Keybinds[Name]
+            if Keybind and type(Bind) == "table" then
+                Keybind:SetValue(Bind.Key)
+                Keybind:SetMode(Bind.Mode)
             end
         end
-    end
 
-    for Name, Value in pairs(Data.Sliders or {}) do
-        local Slider = self.Sliders[Name]
-        if Slider then Slider:SetValue(Value) end
-    end
+        for Name, Value in pairs(Data.Dropdowns or {}) do
+            local Dropdown = self.Dropdowns[Name]
+            if Dropdown then
+                if type(Dropdown.Value) == "table" then
+                    Dropdown:SetValue(Value)
+                else
+                    Dropdown:SetValue(Value[1])
+                end
+            end
+        end
 
-    for Name, Value in pairs(Data.Inputs or {}) do
-        local Input = self.Inputs[Name]
-        if Input then Input:SetValue(Value) end
-    end
+        for Name, Value in pairs(Data.Sliders or {}) do
+            local Slider = self.Sliders[Name]
+            if Slider then Slider:SetValue(Value) end
+        end
+
+        for Name, Value in pairs(Data.Inputs or {}) do
+            local Input = self.Inputs[Name]
+            if Input then Input:SetValue(Value) end
+        end
+    end)
 
     Config.Loading = false
-    return true
+    if not Ok2 then warn("LoadConfig error:", Err) end
+    return Ok2
 end
 
 function Kortonic:Initialize()
-    task.defer(function()
-        self:LoadConfig()
-    end)
+    self:LoadConfig()
 end
 
 function Kortonic:QueueSave()
