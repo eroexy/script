@@ -1546,7 +1546,7 @@ function Kortonic:CreateWindow(Info)
     RightContent.BackgroundTransparency = 1
     RightContent.BorderSizePixel = 0
     RightContent.Position = UDim2.fromOffset(SidebarWidth + 1, 41)
-    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -51)
+    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -61)
     RightContent.Parent = WindowFrame
 
     local SelectedTab = nil
