@@ -1,14 +1,15 @@
 local GrabScript = {}
 
-function GrabScript.DestroyGrab()
-    if workspace:FindFirstChild("GrabParts") then
-        workspace:FindFirstChild("GrabParts"):Destroy()
-    end
+local env = (getgenv and getgenv()) or _G
+
+if env.__GrabScriptShutdown then
+    pcall(env.__GrabScriptShutdown)
+    env.__GrabScriptShutdown = nil
 end
 
-getgenv().ShouldEndGrab = true
+env.ShouldEndGrab = true
 function GrabScript.DisableEndGrabEarly(v)
-    getgenv().ShouldEndGrab = v
+    env.ShouldEndGrab = v
 end
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -22,78 +23,128 @@ local LocalPlayer = Players.LocalPlayer
 local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-local function DoGrabScript()
-    local script = LocalPlayer.Character:WaitForChild("GrabbingScript", 5)
+local WAIT = 15
+
+local function req(parent, name, timeout)
+    local child = parent:WaitForChild(name, timeout or WAIT)
+    if not child then
+        error(("GrabScript: missing '%s' under %s"):format(name, parent:GetFullName()), 0)
+    end
+    return child
+end
+
+local ALL_ACTIONS = { "Grab", "Throw", "ZoomPC", "ZoomIn", "ZoomOut", "Rotate", "Hold", "HoldUse", "HoldDrop" }
+
+local activeCleanup = nil
+local activeEndGrab = nil
+local generation = 0
+
+function GrabScript.DestroyGrab()
+    if activeEndGrab then
+        pcall(activeEndGrab)
+    end
+end
+
+local function StartSession(Character)
+    generation += 1
+    local myGen = generation
+
+    if activeCleanup then
+        pcall(activeCleanup)
+        activeCleanup = nil
+        activeEndGrab = nil
+    end
+
+    local alive = true
+    local conns = {}
+    local hooks = {}
+
+    local function isAlive()
+        return alive and myGen == generation
+    end
+    local function track(c)
+        table.insert(conns, c)
+        return c
+    end
+
+    activeCleanup = function()
+        alive = false
+        for i = #hooks, 1, -1 do
+            pcall(hooks[i])
+        end
+        hooks = {}
+        for _, c in ipairs(conns) do
+            pcall(function() c:Disconnect() end)
+        end
+        conns = {}
+    end
+
+    local script = req(Character, "GrabbingScript", 10)
     script.Disabled = true
 
-    local CASButtonModule = require(PlayerScripts:WaitForChild("CASButtonModule"))
-    local RaycastModule = require(PlayerScripts:WaitForChild("RaycastModule"))
-    local ClientHoldPositions = require(script:WaitForChild("ClientHoldPositions"))
+    local CASButtonModule = require(req(PlayerScripts, "CASButtonModule"))
+    local RaycastModule = require(req(PlayerScripts, "RaycastModule"))
+    local ClientHoldPositions = require(req(script, "ClientHoldPositions"))
 
-    local ActionEvent = PlayerGui:WaitForChild("ControlsGui"):WaitForChild("ActionEvent")
-    local GrabNotifyEvent = PlayerScripts:WaitForChild("CharacterAndBeamMove"):WaitForChild("GrabNotifyEvent")
+    local ActionEvent = req(req(PlayerGui, "ControlsGui"), "ActionEvent")
+    local GrabNotifyEvent = req(req(PlayerScripts, "CharacterAndBeamMove"), "GrabNotifyEvent")
 
-    local GrabEvents = ReplicatedStorage.GrabEvents
-    local SetNetworkOwner = GrabEvents.SetNetworkOwner
-    local CreateGrabLine = GrabEvents.CreateGrabLine
-    local DestroyGrabLine = GrabEvents.DestroyGrabLine
-    local ExtendGrabLine = GrabEvents.ExtendGrabLine
-    local EndGrabEarly = GrabEvents.EndGrabEarly
-    local FurtherReachBoughtNotifier = ReplicatedStorage.GamepassEvents.FurtherReachBoughtNotifier
-    local CheckForGamepass = ReplicatedStorage.GamepassEvents.CheckForGamepass
-    local Use = ReplicatedStorage.HoldEvents.Use
+    local GrabEvents = req(ReplicatedStorage, "GrabEvents")
+    local SetNetworkOwner = req(GrabEvents, "SetNetworkOwner")
+    local CreateGrabLine = req(GrabEvents, "CreateGrabLine")
+    local DestroyGrabLine = req(GrabEvents, "DestroyGrabLine")
+    local ExtendGrabLine = req(GrabEvents, "ExtendGrabLine")
+    local EndGrabEarly = req(GrabEvents, "EndGrabEarly")
+    local GamepassEvents = req(ReplicatedStorage, "GamepassEvents")
+    local FurtherReachBoughtNotifier = req(GamepassEvents, "FurtherReachBoughtNotifier")
+    local CheckForGamepass = req(GamepassEvents, "CheckForGamepass")
+    local Use = req(req(ReplicatedStorage, "HoldEvents"), "Use")
 
-    local GrabPartsTemplate = ReplicatedFirst:WaitForChild("GrabParts")
+    local GrabPartsTemplate = req(ReplicatedFirst, "GrabParts")
 
-    LocalPlayer:WaitForChild("InOwnedPlot")
-    workspace:WaitForChild("PlotItems"):WaitForChild("PlayersInPlots")
+    req(LocalPlayer, "InOwnedPlot")
+    req(req(workspace, "PlotItems"), "PlayersInPlots")
 
     local Camera = workspace.CurrentCamera
     Camera.CameraType = Enum.CameraType.Custom
 
-    local Crosshairs = PlayerGui:WaitForChild("Crosshairs")
-    local CrosshairsFrame = Crosshairs:WaitForChild("CrosshairsFrame")
+    local Crosshairs = req(PlayerGui, "Crosshairs")
+    local CrosshairsFrame = req(Crosshairs, "CrosshairsFrame")
     Crosshairs.Enabled = true
 
-    if PlayerGui:WaitForChild("MenuGui").Enabled == false then
+    if req(PlayerGui, "MenuGui").Enabled == false then
         UserInputService.MouseIconEnabled = false
     end
 
-    local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-    local Humanoid = Character:WaitForChild("Humanoid")
-    local Head = Character:WaitForChild("Head")
-    local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
-    HumanoidRootPart:WaitForChild("RootAttachment")
+    local Humanoid = req(Character, "Humanoid")
+    local Head = req(Character, "Head")
+    local HumanoidRootPart = req(Character, "HumanoidRootPart")
+    req(HumanoidRootPart, "RootAttachment")
 
-    local targetRay = nil
-    local targetOffset = nil
-    local grabParts = nil
-    local grabbedPart = nil
+    if not isAlive() or LocalPlayer.Character ~= Character then
+        return
+    end
+
+    local targetRay, targetOffset = nil, nil
+    local grabParts, grabbedPart = nil, nil
+    local lineActive = false
+    local grabBusy = false
+    local lastGrabTick = 0
     local distance = 0
     local maxReach = 20
 
-    local grabbing = false
-    local rotating = false
-    local hasTarget = false
-    local canHold = false
+    local grabbing, rotating, hasTarget, canHold = false, false, false, false
     local grabButtonPlaced = false
     local controlsEnabled = true
     local lowQuality = false
-    local zoomInHeld = false
-    local zoomOutHeld = false
-    local zoomBusy = false
+    local zoomInHeld, zoomOutHeld, zoomBusy = false, false, false
     local camOffset = nil
 
-    local holdTarget = nil
-    local heldItem = nil
-    local itemActive = false
-    local holdBusy = false
-    local fakeItem = nil
-    local fakeItemOriginalPrimary = nil
+    local holdTarget, heldItem = nil, nil
+    local itemActive, holdBusy = false, false
+    local fakeItem, fakeItemOriginalPrimary = nil, nil
     local lastCamRotation = nil
-    local itemAncestryConn = nil
-    local itemRemovingConn = nil
-    local fakeItemRenderConn = nil
+    local itemAncestryConn, itemRemovingConn, fakeItemRenderConn = nil, nil, nil
     local savedProps = {}
 
     local CamPart = Instance.new("Part")
@@ -108,18 +159,6 @@ local function DoGrabScript()
     local CamAttachment = Instance.new("Attachment")
     CamAttachment.Position = Vector3.new(0, -2, -1)
     CamAttachment.Parent = CamPart
-
-    local headConn
-    headConn = Head.AncestryChanged:Connect(function()
-        if not Head:IsDescendantOf(workspace) then
-            headConn:Disconnect()
-            CamPart:Destroy()
-        end
-    end)
-
-    RunService.RenderStepped:Connect(function()
-        CamPart.CFrame = Camera.CFrame
-    end)
 
     for _, child in pairs(workspace:GetChildren()) do
         if child.Name == "RotateOrientPart" then
@@ -142,22 +181,44 @@ local function DoGrabScript()
     OrientAttachment.Position = Vector3.new(0, 0, 0)
     OrientAttachment.Parent = OrientPart
 
-    RunService.Stepped:Connect(function()
+    table.insert(hooks, function()
+        CamPart:Destroy()
+        OrientPart:Destroy()
+    end)
+
+    track(Head.AncestryChanged:Connect(function()
+        if not Head:IsDescendantOf(workspace) and activeCleanup and myGen == generation then
+            pcall(function() CamPart:Destroy() end)
+        end
+    end))
+
+    track(RunService.RenderStepped:Connect(function()
+        if CamPart.Parent then
+            CamPart.CFrame = Camera.CFrame
+        end
+    end))
+
+    track(RunService.Stepped:Connect(function()
         local _, yaw, _ = Camera.CFrame:ToOrientation()
         local o = OrientPart.Orientation
         OrientPart.Orientation = Vector3.new(o.X, math.deg(yaw), o.Z)
-    end)
+    end))
 
-    FurtherReachBoughtNotifier.OnClientEvent:Connect(function()
+    track(FurtherReachBoughtNotifier.OnClientEvent:Connect(function()
         maxReach = 30
-    end)
+    end))
 
-    if CheckForGamepass:InvokeServer(20837132) == true then
-        maxReach = 30
-    end
+    task.spawn(function()
+        local ok, result = pcall(function()
+            return CheckForGamepass:InvokeServer(20837132)
+        end)
+        if ok and result == true and isAlive() then
+            maxReach = 30
+        end
+    end)
 
     local thumbstick2 = nil
-    do
+    pcall(function()
         local state = UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)
         if state then
             for _, input in pairs(state) do
@@ -167,46 +228,58 @@ local function DoGrabScript()
                 end
             end
         end
-    end
+    end)
 
     local function nudgeOrientation(dx, dy)
         local clone = OrientPart:Clone()
         clone.Anchored = true
         clone.Orientation = Vector3.new(clone.Orientation.X + dy, clone.Orientation.Y + dx, clone.Orientation.Z)
-        OrientAttachment.WorldOrientation = clone:WaitForChild("PartOrient").WorldOrientation
+        local att = clone:FindFirstChild("PartOrient")
+        if att then
+            OrientAttachment.WorldOrientation = att.WorldOrientation
+        end
         clone:Destroy()
     end
 
     local function endGrab()
+        local parts = grabParts
+        grabParts = nil
+
         grabbing = false
         hasTarget = false
+        rotating = false
+        zoomInHeld = false
+        zoomOutHeld = false
+
         CrosshairsFrame.Size = UDim2.new(0, 11, 0, 11)
-        GrabNotifyEvent:Fire(grabbing)
+        GrabNotifyEvent:Fire(false)
         CASButtonModule.ChangeColor("Grab")
 
-        if grabParts then
+        if parts then
             for _, action in ipairs({ "Throw", "ZoomIn", "ZoomOut", "ZoomPC", "Rotate" }) do
                 ContextActionService:UnbindAction(action)
             end
 
-            rotating = false
             ActionEvent:Fire("GrabbingControls", false)
             ActionEvent:Fire("GrabControls", false)
             ActionEvent:Fire("RotatingControls", false)
             ActionEvent:Fire("RotateControls", false)
 
             Camera.CameraType = Enum.CameraType.Custom
-            RunService:UnbindFromRenderStep("dragBinding")
-            RunService:UnbindFromRenderStep("buttonDistanceMoving")
-            zoomInHeld = false
-            zoomOutHeld = false
-
-            local parts = grabParts
-            grabParts = nil
+            UserInputService.MouseBehavior = Enum.MouseBehavior.Default
             parts:Destroy()
+        end
+
+        RunService:UnbindFromRenderStep("dragBinding")
+        RunService:UnbindFromRenderStep("buttonDistanceMoving")
+        RunService:UnbindFromRenderStep("camBinding")
+
+        if lineActive then
+            lineActive = false
             DestroyGrabLine:FireServer(grabbedPart)
         end
     end
+    activeEndGrab = endGrab
 
     local function distanceChangeButtonMoving()
         if zoomBusy then
@@ -253,7 +326,7 @@ local function DoGrabScript()
         beamPart.GrabBeam.CurveSize1 = curve
         grabPart.BeamSound.PlaybackSpeed = curve / 2 + 2.5
 
-        if not grabbedPart:IsDescendantOf(workspace) then
+        if not grabbedPart or not grabbedPart:IsDescendantOf(workspace) then
             endGrab()
         end
     end
@@ -266,7 +339,7 @@ local function DoGrabScript()
         local part = grabbedPart
         endGrab()
 
-        if not part or part.Anchored then
+        if not part or part.Anchored or not part.Parent then
             return
         end
 
@@ -279,6 +352,7 @@ local function DoGrabScript()
                     totalMass = totalMass + child.Mass
                 end
             end
+            totalMass = math.max(totalMass, 0.001)
 
             local velocity = look * 750 / totalMass + look * 15
             if velocity.Magnitude > 100 then
@@ -295,7 +369,7 @@ local function DoGrabScript()
             return
         end
 
-        local velocity = look * 750 / (totalMass + part.Mass) + look * 15
+        local velocity = look * 750 / (totalMass + math.max(part.Mass, 0.001)) + look * 15
         if velocity.Magnitude > 100 then
             velocity = look * 100
         end
@@ -303,6 +377,10 @@ local function DoGrabScript()
     end
 
     local function positionCam()
+        if not camOffset then
+            return
+        end
+
         if UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
             UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
         end
@@ -350,6 +428,7 @@ local function DoGrabScript()
         camOffset = HumanoidRootPart.CFrame:ToObjectSpace(Camera.CFrame).Position
         Camera.CameraType = Enum.CameraType.Scriptable
         UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+        RunService:UnbindFromRenderStep("camBinding")
         RunService:BindToRenderStep("camBinding", Enum.RenderPriority.Camera.Value - 1, positionCam)
         rotating = true
         ActionEvent:Fire("RotatingControls", true)
@@ -358,7 +437,7 @@ local function DoGrabScript()
         CASButtonModule.ChangeColor("Rotate", Color3.new(0, 1, 1))
     end
 
-    UserInputService.InputChanged:Connect(function(input, processed)
+    track(UserInputService.InputChanged:Connect(function(input, processed)
         if not (grabbing and rotating) or processed or input.KeyCode == Enum.KeyCode.Thumbstick2 then
             return
         end
@@ -367,7 +446,7 @@ local function DoGrabScript()
         if inputType == Enum.UserInputType.MouseMovement or inputType == Enum.UserInputType.Touch then
             nudgeOrientation(input.Delta.X, input.Delta.Y)
         end
-    end)
+    end))
 
     local function distanceChangeScrolling(actionName, inputState, input)
         if not grabbing then
@@ -406,45 +485,37 @@ local function DoGrabScript()
         end
     end
 
-    EndGrabEarly.OnClientEvent:Connect(function()
-        if grabbing then
-            grabbing = false
-            if grabParts and getgenv().ShouldEndGrab then
-                endGrab()
-            end
-        end
-    end)
-
-    Humanoid.Died:Connect(function()
-        endGrab()
-    end)
-
-    script.LowQualityMode.Event:Connect(function()
-        lowQuality = true
-    end)
-
-    local function grab(actionName, inputState)
-        if actionName ~= "Grab" or inputState ~= Enum.UserInputState.Begin or Humanoid.Health <= 0 then
-            return
-        end
-
-        if grabbing then
+    track(EndGrabEarly.OnClientEvent:Connect(function()
+        if grabbing and env.ShouldEndGrab then
             endGrab()
+        end
+    end))
+
+    track(script.LowQualityMode.Event:Connect(function()
+        lowQuality = true
+    end))
+
+    local function startGrab(target, offset)
+        local position = (target.CFrame * offset).Position
+
+        local BeamColor = LocalPlayer:WaitForChild("BeamColor", 3)
+        local ColorSequenceHolder = BeamColor and BeamColor:WaitForChild("ColorSequenceHolder", 3)
+        local BallColorHolder = BeamColor and BeamColor:WaitForChild("BallColorHolder", 3)
+        local FartherReach = LocalPlayer:FindFirstChild("FartherReach")
+
+        if not isAlive() or Humanoid.Health <= 0 or grabbing or not target:IsDescendantOf(workspace) then
             return
         end
 
-        if not targetRay then
-            return
+        if grabParts or lineActive then
+            endGrab()
         end
-
-        local target = targetRay.Instance
-        local position = (target.CFrame * targetOffset).Position
 
         CrosshairsFrame.Size = UDim2.new(0, 7, 0, 7)
         ContextActionService:UnbindAction("Hold")
         canHold = false
         grabbing = true
-        GrabNotifyEvent:Fire(grabbing)
+        GrabNotifyEvent:Fire(true)
 
         CASButtonModule.ChangeColor("Grab", Color3.new(0, 1, 1))
         CASButtonModule.PlaceButton("Throw", throw)
@@ -459,8 +530,8 @@ local function DoGrabScript()
         distance = math.clamp((position - Camera.CFrame.Position).Magnitude, 3, maxReach)
 
         grabbedPart = target
-        grabParts = GrabPartsTemplate:Clone()
-        local parts = grabParts
+        local parts = GrabPartsTemplate:Clone()
+        grabParts = parts
 
         if lowQuality then
             parts.GrabPart.LowQualityGrabPartBall.Transparency = 0
@@ -469,13 +540,6 @@ local function DoGrabScript()
         end
 
         parts.DragPart.Position = Camera.CFrame.LookVector * distance + Camera.CFrame.Position
-        CreateGrabLine:FireServer(target, targetOffset)
-        ExtendGrabLine:FireServer(distance)
-
-        local BeamColor = LocalPlayer:WaitForChild("BeamColor")
-        local ColorSequenceHolder = BeamColor:WaitForChild("ColorSequenceHolder")
-        local BallColorHolder = BeamColor:WaitForChild("BallColorHolder")
-        local FartherReach = LocalPlayer:FindFirstChild("FartherReach")
 
         if FartherReach and FartherReach.Value == true then
             parts.BeamPart.GrabBeam.Texture = "rbxassetid://8933355899"
@@ -483,9 +547,13 @@ local function DoGrabScript()
 
         for _, descendant in pairs(parts:GetDescendants()) do
             if descendant:IsA("BasePart") then
-                descendant.Color = BallColorHolder.Value
+                if BallColorHolder then
+                    descendant.Color = BallColorHolder.Value
+                end
             elseif descendant:IsA("Beam") then
-                descendant.Color = ColorSequenceHolder.Color
+                if ColorSequenceHolder then
+                    descendant.Color = ColorSequenceHolder.Color
+                end
             end
         end
 
@@ -504,29 +572,94 @@ local function DoGrabScript()
         parts.BeamPart.GrabBeam.Attachment0 = CamAttachment
         parts.Parent = workspace
 
+        lineActive = true
+        CreateGrabLine:FireServer(target, offset)
+        ExtendGrabLine:FireServer(distance)
         SetNetworkOwner:FireServer(target, Camera.CFrame)
+
         zoomBusy = false
+        RunService:UnbindFromRenderStep("dragBinding")
+        RunService:UnbindFromRenderStep("buttonDistanceMoving")
         RunService:BindToRenderStep("dragBinding", Enum.RenderPriority.First.Value, drag)
         RunService:BindToRenderStep("buttonDistanceMoving", Enum.RenderPriority.First.Value, distanceChangeButtonMoving)
         parts.GrabPart.AttachSound:Play()
 
-        task.wait()
+        task.defer(function()
+            if grabParts == parts and parts.Parent then
+                local gp = parts:FindFirstChild("GrabPart")
+                local snd = gp and gp:FindFirstChild("BeamSound")
+                if snd then
+                    snd:Play()
+                end
+            end
+        end)
+    end
 
-        if grabParts and grabParts:FindFirstChild("GrabPart") then
-            grabParts.GrabPart.BeamSound:Play()
+    local function grab(actionName, inputState)
+        if actionName ~= "Grab" or inputState ~= Enum.UserInputState.Begin or Humanoid.Health <= 0 then
+            return
+        end
+
+        if grabbing or grabParts then
+            endGrab()
+            return
+        end
+
+        if grabBusy or not targetRay then
+            return
+        end
+
+        local now = os.clock()
+        if now - lastGrabTick < 0.1 then
+            return
+        end
+        lastGrabTick = now
+
+        local target = targetRay.Instance
+        local offset = targetOffset
+        if not target or not offset or not target:IsDescendantOf(workspace) then
+            return
+        end
+
+        grabBusy = true
+        local ok, err = pcall(startGrab, target, offset)
+        grabBusy = false
+
+        if not ok then
+            warn("GrabScript: grab failed:", err)
+            endGrab()
         end
     end
 
+    local function restoreSavedProps()
+        for _, saved in pairs(savedProps) do
+            local ref = saved.PartReference
+            if ref and ref.Parent then
+                if ref:IsA("BasePart") then
+                    ref.Transparency = saved.Transparency
+                    ref.CanCollide = saved.CanCollide
+                    ref.CanTouch = saved.CanTouch
+                    ref.CanQuery = saved.CanQuery
+                elseif ref:IsA("Decal") or ref:IsA("Texture") then
+                    ref.Transparency = saved.Transparency
+                elseif ref:IsA("ParticleEmitter") or ref:IsA("SurfaceGui") then
+                    ref.Enabled = saved.Enabled
+                end
+            end
+        end
+        savedProps = {}
+    end
+
     local function clearFakeItem()
+        if itemRemovingConn then itemRemovingConn:Disconnect() itemRemovingConn = nil end
+        if itemAncestryConn then itemAncestryConn:Disconnect() itemAncestryConn = nil end
+        if fakeItemRenderConn then fakeItemRenderConn:Disconnect() fakeItemRenderConn = nil end
         if fakeItem then
-            if itemRemovingConn then itemRemovingConn:Disconnect() end
-            if itemAncestryConn then itemAncestryConn:Disconnect() end
-            if fakeItemRenderConn then fakeItemRenderConn:Disconnect() end
             fakeItem:Destroy()
             fakeItem = nil
-            fakeItemOriginalPrimary = nil
-            itemActive = false
         end
+        fakeItemOriginalPrimary = nil
+        itemActive = false
     end
 
     local function useItem(actionName, inputState)
@@ -534,18 +667,20 @@ local function DoGrabScript()
             return
         end
 
-        if heldItem then
-            Use:FireServer(heldItem)
+        local item = heldItem
+        if item then
+            Use:FireServer(item)
         end
 
         if not itemActive then
             itemActive = true
             CASButtonModule.ChangeColor("HoldUse", Color3.new(0, 1, 1))
 
-            local destroyTime = heldItem and heldItem.HoldPart:GetAttribute("DestroysSelfTime")
+            local holdPart = item and item:FindFirstChild("HoldPart")
+            local destroyTime = holdPart and holdPart:GetAttribute("DestroysSelfTime")
             if destroyTime then
-                task.wait(destroyTime - 0.1)
-                if heldItem then
+                task.wait(math.max(destroyTime - 0.1, 0))
+                if heldItem == item and isAlive() then
                     holdBusy = true
                 end
             end
@@ -573,50 +708,46 @@ local function DoGrabScript()
 
         holdBusy = true
 
-        if fakeItem then
-            fakeItem.PrimaryPart = fakeItemOriginalPrimary
-        end
-        clearFakeItem()
+        local item = heldItem
 
-        local params = RaycastParams.new()
-        params.FilterDescendantsInstances = Character:GetDescendants()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.IgnoreWater = true
-
-        local hit = workspace:Raycast(Camera.CFrame.Position, Camera.CFrame.LookVector * 8, params)
-        local dropCFrame
-        if hit then
-            dropCFrame = CFrame.new(hit.Position)
-        else
-            dropCFrame = CFrame.new(Camera.CFrame.Position + Camera.CFrame.LookVector * 8)
-        end
-
-        local rotateOrientPart = workspace:WaitForChild("RotateOrientPart")
-        local orientation = Vector3.new(rotateOrientPart.Orientation.X, rotateOrientPart.Orientation.Y, rotateOrientPart.Orientation.Z)
-
-        if heldItem.HoldPart.DropItemRemoteFunction:InvokeServer(heldItem, dropCFrame, orientation) == true then
-            for _, saved in pairs(savedProps) do
-                local ref = saved.PartReference
-                if ref:IsA("BasePart") then
-                    ref.Transparency = saved.Transparency
-                    ref.CanCollide = saved.CanCollide
-                    ref.CanTouch = saved.CanTouch
-                    ref.CanQuery = saved.CanQuery
-                elseif ref:IsA("Decal") or ref:IsA("Texture") then
-                    ref.Transparency = saved.Transparency
-                elseif ref:IsA("ParticleEmitter") or ref:IsA("SurfaceGui") then
-                    ref.Enabled = saved.Enabled
-                end
+        local ok, err = pcall(function()
+            if fakeItem then
+                fakeItem.PrimaryPart = fakeItemOriginalPrimary
             end
-            savedProps = {}
+            clearFakeItem()
 
-            ContextActionService:UnbindAction("HoldUse")
-            ContextActionService:UnbindAction("HoldDrop")
-            ActionEvent:Fire("HoldingControls", false)
-            ActionEvent:Fire("HoldControls", false)
-            itemActive = false
-            heldItem = nil
-            holdTarget = nil
+            local params = RaycastParams.new()
+            params.FilterDescendantsInstances = Character:GetDescendants()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.IgnoreWater = true
+
+            local hit = workspace:Raycast(Camera.CFrame.Position, Camera.CFrame.LookVector * 8, params)
+            local dropCFrame
+            if hit then
+                dropCFrame = CFrame.new(hit.Position)
+            else
+                dropCFrame = CFrame.new(Camera.CFrame.Position + Camera.CFrame.LookVector * 8)
+            end
+
+            local o = OrientPart.Orientation
+            local orientation = Vector3.new(o.X, o.Y, o.Z)
+
+            local result = item.HoldPart.DropItemRemoteFunction:InvokeServer(item, dropCFrame, orientation)
+            if result == true then
+                restoreSavedProps()
+
+                ContextActionService:UnbindAction("HoldUse")
+                ContextActionService:UnbindAction("HoldDrop")
+                ActionEvent:Fire("HoldingControls", false)
+                ActionEvent:Fire("HoldControls", false)
+                itemActive = false
+                heldItem = nil
+                holdTarget = nil
+            end
+        end)
+
+        if not ok then
+            warn("GrabScript: drop failed:", err)
         end
 
         holdBusy = false
@@ -630,119 +761,140 @@ local function DoGrabScript()
         holdBusy = true
         local item = holdTarget
 
-        clearFakeItem()
+        local ok, err = pcall(function()
+            clearFakeItem()
 
-        fakeItem = holdTarget:Clone()
-        fakeItemOriginalPrimary = fakeItem.PrimaryPart
-        fakeItem.PrimaryPart = fakeItem.HoldPart
+            fakeItem = item:Clone()
+            fakeItemOriginalPrimary = fakeItem.PrimaryPart
+            fakeItem.PrimaryPart = fakeItem.HoldPart
 
-        savedProps = {}
-        for _, descendant in pairs(holdTarget:GetDescendants()) do
-            if descendant:IsA("BasePart") then
-                table.insert(savedProps, {
-                    PartReference = descendant,
-                    CanCollide = descendant.CanCollide,
-                    CanTouch = descendant.CanTouch,
-                    CanQuery = descendant.CanQuery,
-                    Transparency = descendant.Transparency,
-                })
-            elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
-                table.insert(savedProps, {
-                    PartReference = descendant,
-                    Transparency = descendant.Transparency,
-                })
-            elseif descendant:IsA("SurfaceGui") or descendant:IsA("ParticleEmitter") then
-                table.insert(savedProps, {
-                    PartReference = descendant,
-                    Enabled = descendant.Enabled,
-                })
-            end
-        end
-
-        if item.HoldPart.HoldItemRemoteFunction:InvokeServer(item, Character) == true then
-            endGrab()
-            ContextActionService:UnbindAction("Grab")
-            grabButtonPlaced = false
-            heldItem = item
-            ContextActionService:UnbindAction("Hold")
-            CASButtonModule.PlaceButton("HoldUse", useItem)
-            CASButtonModule.PlaceButton("HoldDrop", dropItem)
-            ActionEvent:Fire("HoldControls", false)
-            ActionEvent:Fire("HoldingControls", true)
-
-            local holdPart = fakeItem:WaitForChild("HoldPart")
-            holdPart:WaitForChild("RigidConstraint"):Destroy()
-            fakeItem.Parent = workspace
-            lastCamRotation = Camera.CFrame.Rotation
-
-            itemAncestryConn = item.AncestryChanged:Connect(function()
-                if not item:IsDescendantOf(workspace) then
-                    holdBusy = true
-                    clearFakeItem()
-                    ContextActionService:UnbindAction("HoldUse")
-                    ContextActionService:UnbindAction("HoldDrop")
-                    ActionEvent:Fire("HoldControls", false)
-                    ActionEvent:Fire("HoldingControls", false)
-                    heldItem = nil
-                    holdTarget = nil
-                    holdBusy = false
-                end
-            end)
-
-            itemRemovingConn = item.DescendantRemoving:Connect(function(removed)
-                if removed.Name == "EdiblePart" and fakeItem then
-                    for _, descendant in pairs(fakeItem:GetDescendants()) do
-                        if descendant.Name == "EdiblePart" then
-                            descendant:Destroy()
-                        end
-                    end
-                end
-            end)
-
+            savedProps = {}
             for _, descendant in pairs(item:GetDescendants()) do
                 if descendant:IsA("BasePart") then
-                    descendant.CanTouch = false
-                    descendant.CanQuery = false
-                    descendant.CanCollide = false
-                    descendant.Transparency = 1
+                    table.insert(savedProps, {
+                        PartReference = descendant,
+                        CanCollide = descendant.CanCollide,
+                        CanTouch = descendant.CanTouch,
+                        CanQuery = descendant.CanQuery,
+                        Transparency = descendant.Transparency,
+                    })
                 elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
-                    descendant.Transparency = 1
-                elseif descendant:IsA("ParticleEmitter") or descendant:IsA("SurfaceGui") then
-                    descendant.Enabled = false
+                    table.insert(savedProps, {
+                        PartReference = descendant,
+                        Transparency = descendant.Transparency,
+                    })
+                elseif descendant:IsA("SurfaceGui") or descendant:IsA("ParticleEmitter") then
+                    table.insert(savedProps, {
+                        PartReference = descendant,
+                        Enabled = descendant.Enabled,
+                    })
                 end
             end
 
-            for _, descendant in pairs(fakeItem:GetDescendants()) do
-                if descendant:IsA("BasePart") then
-                    descendant.CanTouch = false
-                    descendant.CanQuery = false
-                    descendant.CanCollide = false
-                    descendant.Massless = true
-                    descendant.Anchored = true
-                elseif descendant.Name == "FoodSizzling" then
-                    descendant:Destroy()
-                end
+            if not isAlive() then
+                clearFakeItem()
+                savedProps = {}
+                return
             end
 
-            fakeItem:SetPrimaryPartCFrame(Camera.CFrame + Camera.CFrame.LookVector * 1.25 + Camera.CFrame.UpVector * -0.75)
-            fakeItemRenderConn = RunService.RenderStepped:Connect(function(deltaTime)
-                if fakeItem then
-                    holdOrientation(deltaTime, fakeItem, holdPart)
+            if item.HoldPart.HoldItemRemoteFunction:InvokeServer(item, Character) == true and isAlive() then
+                endGrab()
+                ContextActionService:UnbindAction("Grab")
+                grabButtonPlaced = false
+                heldItem = item
+                ContextActionService:UnbindAction("Hold")
+                CASButtonModule.PlaceButton("HoldUse", useItem)
+                CASButtonModule.PlaceButton("HoldDrop", dropItem)
+                ActionEvent:Fire("HoldControls", false)
+                ActionEvent:Fire("HoldingControls", true)
+
+                local holdPart = fakeItem:WaitForChild("HoldPart", 5)
+                local rigid = holdPart and holdPart:FindFirstChild("RigidConstraint")
+                if rigid then
+                    rigid:Destroy()
                 end
-            end)
-        else
+                fakeItem.Parent = workspace
+                lastCamRotation = Camera.CFrame.Rotation
+
+                itemAncestryConn = item.AncestryChanged:Connect(function()
+                    if not item:IsDescendantOf(workspace) then
+                        holdBusy = true
+                        clearFakeItem()
+                        ContextActionService:UnbindAction("HoldUse")
+                        ContextActionService:UnbindAction("HoldDrop")
+                        ActionEvent:Fire("HoldControls", false)
+                        ActionEvent:Fire("HoldingControls", false)
+                        heldItem = nil
+                        holdTarget = nil
+                        savedProps = {}
+                        holdBusy = false
+                    end
+                end)
+
+                itemRemovingConn = item.DescendantRemoving:Connect(function(removed)
+                    if removed.Name == "EdiblePart" and fakeItem then
+                        for _, descendant in pairs(fakeItem:GetDescendants()) do
+                            if descendant.Name == "EdiblePart" then
+                                descendant:Destroy()
+                            end
+                        end
+                    end
+                end)
+
+                for _, descendant in pairs(item:GetDescendants()) do
+                    if descendant:IsA("BasePart") then
+                        descendant.CanTouch = false
+                        descendant.CanQuery = false
+                        descendant.CanCollide = false
+                        descendant.Transparency = 1
+                    elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
+                        descendant.Transparency = 1
+                    elseif descendant:IsA("ParticleEmitter") or descendant:IsA("SurfaceGui") then
+                        descendant.Enabled = false
+                    end
+                end
+
+                for _, descendant in pairs(fakeItem:GetDescendants()) do
+                    if descendant:IsA("BasePart") then
+                        descendant.CanTouch = false
+                        descendant.CanQuery = false
+                        descendant.CanCollide = false
+                        descendant.Massless = true
+                        descendant.Anchored = true
+                    elseif descendant.Name == "FoodSizzling" then
+                        descendant:Destroy()
+                    end
+                end
+
+                fakeItem:SetPrimaryPartCFrame(Camera.CFrame + Camera.CFrame.LookVector * 1.25 + Camera.CFrame.UpVector * -0.75)
+                if holdPart then
+                    fakeItemRenderConn = RunService.RenderStepped:Connect(function(deltaTime)
+                        if fakeItem then
+                            holdOrientation(deltaTime, fakeItem, holdPart)
+                        end
+                    end)
+                end
+            else
+                clearFakeItem()
+                savedProps = {}
+            end
+        end)
+
+        if not ok then
+            warn("GrabScript: pickup failed:", err)
             clearFakeItem()
-            savedProps = {}
+            restoreSavedProps()
         end
 
         holdBusy = false
     end
 
-    Humanoid.Died:Connect(function()
+    track(Humanoid.Died:Connect(function()
+        endGrab()
         if heldItem then
             dropItem()
         end
-    end)
+    end))
 
     local function resetHoldPrompt()
         canHold = false
@@ -757,7 +909,7 @@ local function DoGrabScript()
     CASButtonModule.PlaceButton("Grab", grab)
     grabButtonPlaced = true
 
-    RunService.Stepped:Connect(function()
+    local function scan()
         if grabbing or not controlsEnabled then
             if not hasTarget then
                 hasTarget = true
@@ -793,7 +945,7 @@ local function DoGrabScript()
             targetOffset = offset
 
             local model = ray.Instance.Parent
-            if model:IsA("Model") then
+            if model and model:IsA("Model") then
                 local holdPart = model:FindFirstChild("HoldPart")
 
                 if holdPart then
@@ -834,9 +986,18 @@ local function DoGrabScript()
                 resetHoldPrompt()
             end
         end
-    end)
+    end
 
-    script:WaitForChild("ToggleMobileButtonVisibility").Event:Connect(function(visible)
+    local warnedScan = false
+    track(RunService.Stepped:Connect(function()
+        local ok, err = pcall(scan)
+        if not ok and not warnedScan then
+            warnedScan = true
+            warn("GrabScript: scan error (suppressing repeats):", err)
+        end
+    end))
+
+    track(script:WaitForChild("ToggleMobileButtonVisibility", WAIT).Event:Connect(function(visible)
         if visible ~= false then
             CASButtonModule.PlaceButton("Grab", grab)
             ActionEvent:Fire("GrabControls", true)
@@ -855,17 +1016,54 @@ local function DoGrabScript()
         dropItem()
         endGrab()
 
-        for _, action in ipairs({ "Grab", "Throw", "ZoomPC", "ZoomIn", "ZoomOut", "Rotate", "Hold", "HoldUse", "HoldDrop" }) do
+        for _, action in ipairs(ALL_ACTIONS) do
             ContextActionService:UnbindAction(action)
         end
 
         canHold = false
         grabButtonPlaced = false
+    end))
+
+    table.insert(hooks, function()
+        endGrab()
+        clearFakeItem()
+        restoreSavedProps()
+        for _, action in ipairs(ALL_ACTIONS) do
+            ContextActionService:UnbindAction(action)
+        end
+        RunService:UnbindFromRenderStep("dragBinding")
+        RunService:UnbindFromRenderStep("buttonDistanceMoving")
+        RunService:UnbindFromRenderStep("camBinding")
+        if Camera.CameraType == Enum.CameraType.Scriptable then
+            Camera.CameraType = Enum.CameraType.Custom
+        end
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
     end)
 end
 
-DoGrabScript()
+local function Launch(character)
+    task.spawn(function()
+        local ok, err = pcall(StartSession, character)
+        if not ok then
+            warn("GrabScript: session failed to start:", err)
+        end
+    end)
+end
 
-LocalPlayer.CharacterAdded:Connect(DoGrabScript)
+local charConn = LocalPlayer.CharacterAdded:Connect(Launch)
+
+if LocalPlayer.Character then
+    Launch(LocalPlayer.Character)
+end
+
+env.__GrabScriptShutdown = function()
+    charConn:Disconnect()
+    generation += 1
+    if activeCleanup then
+        pcall(activeCleanup)
+        activeCleanup = nil
+        activeEndGrab = nil
+    end
+end
 
 return GrabScript
