@@ -6,7 +6,7 @@ function GrabScript.DestroyGrab()
     end
 end
 
-getgenv().ShouldEndGrab = false
+getgenv().ShouldEndGrab = true
 function GrabScript.DisableEndGrabEarly(v)
     getgenv().ShouldEndGrab = v
 end
