@@ -4905,7 +4905,7 @@ function Kortonic:CreateWindow(Info)
                 SliderFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
                 SliderFrame.BackgroundTransparency = 1
                 SliderFrame.BorderSizePixel = 0
-                SliderFrame.Size = UDim2.new(1, 0, 0, Compact and 26 or 44)
+                SliderFrame.Size = Compact and UDim2.new(1, -8, 0, 18) or UDim2.new(1, 0, 0, 44)
                 SliderFrame.Visible = Info.Visible ~= false
                 SliderFrame.Parent = Content
 
@@ -4933,9 +4933,9 @@ function Kortonic:CreateWindow(Info)
                 Bar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
                 Bar.BorderSizePixel = 0
                 Bar.ClipsDescendants = true
-                Bar.AnchorPoint = Vector2.new(0, 1)
-                Bar.Position = Compact and UDim2.new(0, 4, 1, -4) or UDim2.new(0, 8, 1, -4)
-                Bar.Size = Compact and UDim2.new(1, -8, 0, 18) or UDim2.new(1, -16, 0, 15)
+                Bar.AnchorPoint = Compact and Vector2.new(0, 0) or Vector2.new(0, 1)
+                Bar.Position = Compact and UDim2.fromScale(0, 0) or UDim2.new(0, 8, 1, -4)
+                Bar.Size = Compact and UDim2.fromScale(1, 1) or UDim2.new(1, -16, 0, 15)
                 Bar.Parent = SliderFrame
 
                 local BarCorner = Instance.new("UICorner")
