@@ -28,7 +28,7 @@ local function DoGrabScript()
 
     local CASButtonModule = require(PlayerScripts:WaitForChild("CASButtonModule"))
     local RaycastModule = require(PlayerScripts:WaitForChild("RaycastModule"))
-    local ClientHoldPositions = require(script.:WaitForChild("ClientHoldPositions"))
+    local ClientHoldPositions = require(script:WaitForChild("ClientHoldPositions"))
 
     local ActionEvent = PlayerGui:WaitForChild("ControlsGui"):WaitForChild("ActionEvent")
     local GrabNotifyEvent = PlayerScripts:WaitForChild("CharacterAndBeamMove"):WaitForChild("GrabNotifyEvent")
