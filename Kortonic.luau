@@ -4913,14 +4913,11 @@ function Kortonic:CreateWindow(Info)
                 SliderCorner.CornerRadius = UDim.new(0, 4)
                 SliderCorner.Parent = SliderFrame
 
-                local SliderOutline = Instance.new("UIStroke")
-                SliderOutline.Color = Color3.fromRGB(120, 120, 120)
-                SliderOutline.Parent = SliderFrame
-
                 local SliderText = Instance.new("TextLabel")
                 SliderText.BackgroundTransparency = 1
                 SliderText.BorderSizePixel = 0
-                SliderText.Position = UDim2.fromOffset(8, 3)
+                SliderText.AnchorPoint = Vector2.new(0, 1)
+                SliderText.Position = UDim2.new(0, 8, 1, -22)
                 SliderText.Size = UDim2.new(1, -16, 0, 14)
                 SliderText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                 SliderText.Text = Label
@@ -4936,7 +4933,8 @@ function Kortonic:CreateWindow(Info)
                 Bar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
                 Bar.BorderSizePixel = 0
                 Bar.ClipsDescendants = true
-                Bar.Position = Compact and UDim2.fromOffset(4, 4) or UDim2.fromOffset(8, 23)
+                Bar.AnchorPoint = Vector2.new(0, 1)
+                Bar.Position = Compact and UDim2.new(0, 4, 1, -4) or UDim2.new(0, 8, 1, -4)
                 Bar.Size = Compact and UDim2.new(1, -8, 0, 18) or UDim2.new(1, -16, 0, 15)
                 Bar.Parent = SliderFrame
 
