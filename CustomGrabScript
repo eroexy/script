@@ -1,0 +1,864 @@
+local GrabScript = {}
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+function GrabScript.DestroyGrab()
+    if workspace:FindFirstChild("GrabParts") then
+        workspace:FindFirstChild("GrabParts"):Destroy()
+    end
+end
+
+local ShouldEndGrab = false
+function GrabScript.DisableEndGrabEarly(v)
+    ShouldEndGrab = v
+end
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local script = LocalPlayer.Character.GrabbingScript
+script.Disabled = true
+
+local CASButtonModule = require(PlayerScripts:WaitForChild("CASButtonModule"))
+local RaycastModule = require(PlayerScripts:WaitForChild("RaycastModule"))
+local ClientHoldPositions = require(script.ClientHoldPositions)
+
+local ActionEvent = PlayerGui:WaitForChild("ControlsGui"):WaitForChild("ActionEvent")
+local GrabNotifyEvent = PlayerScripts:WaitForChild("CharacterAndBeamMove"):WaitForChild("GrabNotifyEvent")
+
+local GrabEvents = ReplicatedStorage.GrabEvents
+local SetNetworkOwner = GrabEvents.SetNetworkOwner
+local CreateGrabLine = GrabEvents.CreateGrabLine
+local DestroyGrabLine = GrabEvents.DestroyGrabLine
+local ExtendGrabLine = GrabEvents.ExtendGrabLine
+local EndGrabEarly = GrabEvents.EndGrabEarly
+local FurtherReachBoughtNotifier = ReplicatedStorage.GamepassEvents.FurtherReachBoughtNotifier
+local CheckForGamepass = ReplicatedStorage.GamepassEvents.CheckForGamepass
+local Use = ReplicatedStorage.HoldEvents.Use
+
+local GrabPartsTemplate = ReplicatedFirst:WaitForChild("GrabParts")
+
+LocalPlayer:WaitForChild("InOwnedPlot")
+workspace:WaitForChild("PlotItems"):WaitForChild("PlayersInPlots")
+
+local Camera = workspace.CurrentCamera
+Camera.CameraType = Enum.CameraType.Custom
+
+local Crosshairs = PlayerGui:WaitForChild("Crosshairs")
+local CrosshairsFrame = Crosshairs:WaitForChild("CrosshairsFrame")
+Crosshairs.Enabled = true
+
+if PlayerGui:WaitForChild("MenuGui").Enabled == false then
+    UserInputService.MouseIconEnabled = false
+end
+
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local Head = Character:WaitForChild("Head")
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+HumanoidRootPart:WaitForChild("RootAttachment")
+
+local targetRay = nil
+local targetOffset = nil
+local grabParts = nil
+local grabbedPart = nil
+local distance = 0
+local maxReach = 20
+
+local grabbing = false
+local rotating = false
+local hasTarget = false
+local canHold = false
+local grabButtonPlaced = false
+local controlsEnabled = true
+local lowQuality = false
+local zoomInHeld = false
+local zoomOutHeld = false
+local zoomBusy = false
+local camOffset = nil
+
+local holdTarget = nil
+local heldItem = nil
+local itemActive = false
+local holdBusy = false
+local fakeItem = nil
+local fakeItemOriginalPrimary = nil
+local lastCamRotation = nil
+local itemAncestryConn = nil
+local itemRemovingConn = nil
+local fakeItemRenderConn = nil
+local savedProps = {}
+
+local CamPart = Instance.new("Part")
+CamPart.Name = "CamPart"
+CamPart.CanQuery = false
+CamPart.CanTouch = false
+CamPart.CanCollide = false
+CamPart.Transparency = 1
+CamPart.Anchored = true
+CamPart.Parent = Character
+
+local CamAttachment = Instance.new("Attachment")
+CamAttachment.Position = Vector3.new(0, -2, -1)
+CamAttachment.Parent = CamPart
+
+local headConn
+headConn = Head.AncestryChanged:Connect(function()
+    if not Head:IsDescendantOf(workspace) then
+        headConn:Disconnect()
+        CamPart:Destroy()
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    CamPart.CFrame = Camera.CFrame
+end)
+
+for _, child in pairs(workspace:GetChildren()) do
+    if child.Name == "RotateOrientPart" then
+        child:Destroy()
+    end
+end
+
+local OrientPart = Instance.new("Part")
+OrientPart.Name = "RotateOrientPart"
+OrientPart.Transparency = 1
+OrientPart.CanCollide = false
+OrientPart.CanTouch = false
+OrientPart.CanQuery = false
+OrientPart.Anchored = true
+OrientPart.Position = Vector3.new(0, 1000, 0)
+OrientPart.Parent = workspace
+
+local OrientAttachment = Instance.new("Attachment")
+OrientAttachment.Name = "PartOrient"
+OrientAttachment.Position = Vector3.new(0, 0, 0)
+OrientAttachment.Parent = OrientPart
+
+RunService.Stepped:Connect(function()
+    local _, yaw, _ = Camera.CFrame:ToOrientation()
+    local o = OrientPart.Orientation
+    OrientPart.Orientation = Vector3.new(o.X, math.deg(yaw), o.Z)
+end)
+
+FurtherReachBoughtNotifier.OnClientEvent:Connect(function()
+    maxReach = 30
+end)
+
+if CheckForGamepass:InvokeServer(20837132) == true then
+    maxReach = 30
+end
+
+local thumbstick2 = nil
+do
+    local state = UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)
+    if state then
+        for _, input in pairs(state) do
+            if input.KeyCode == Enum.KeyCode.Thumbstick2 then
+                thumbstick2 = input
+                break
+            end
+        end
+    end
+end
+
+local function nudgeOrientation(dx, dy)
+    local clone = OrientPart:Clone()
+    clone.Anchored = true
+    clone.Orientation = Vector3.new(clone.Orientation.X + dy, clone.Orientation.Y + dx, clone.Orientation.Z)
+    OrientAttachment.WorldOrientation = clone:WaitForChild("PartOrient").WorldOrientation
+    clone:Destroy()
+end
+
+local function endGrab()
+    grabbing = false
+    hasTarget = false
+    CrosshairsFrame.Size = UDim2.new(0, 11, 0, 11)
+    GrabNotifyEvent:Fire(grabbing)
+    CASButtonModule.ChangeColor("Grab")
+
+    if grabParts then
+        for _, action in ipairs({ "Throw", "ZoomIn", "ZoomOut", "ZoomPC", "Rotate" }) do
+            ContextActionService:UnbindAction(action)
+        end
+
+        rotating = false
+        ActionEvent:Fire("GrabbingControls", false)
+        ActionEvent:Fire("GrabControls", false)
+        ActionEvent:Fire("RotatingControls", false)
+        ActionEvent:Fire("RotateControls", false)
+
+        Camera.CameraType = Enum.CameraType.Custom
+        RunService:UnbindFromRenderStep("dragBinding")
+        RunService:UnbindFromRenderStep("buttonDistanceMoving")
+        zoomInHeld = false
+        zoomOutHeld = false
+
+        local parts = grabParts
+        grabParts = nil
+        parts:Destroy()
+        DestroyGrabLine:FireServer(grabbedPart)
+    end
+end
+
+local function distanceChangeButtonMoving()
+    if zoomBusy then
+        return
+    end
+
+    if zoomInHeld and not zoomOutHeld then
+        zoomBusy = true
+        if distance > 3 then
+            distance = math.floor(distance - 1)
+            ExtendGrabLine:FireServer(distance)
+        end
+        zoomBusy = false
+    elseif zoomOutHeld and not zoomInHeld then
+        zoomBusy = true
+        if distance < maxReach then
+            distance = math.ceil(distance + 1)
+            ExtendGrabLine:FireServer(distance)
+        end
+        zoomBusy = false
+    end
+end
+
+local function drag()
+    if not grabbing then
+        return
+    end
+
+    local dragPart = grabParts and grabParts:FindFirstChild("DragPart")
+    local grabPart = grabParts and grabParts:FindFirstChild("GrabPart")
+    local beamPart = grabParts and grabParts:FindFirstChild("BeamPart")
+
+    if not (dragPart and grabPart and beamPart and dragPart:FindFirstChild("DragAttach")
+        and beamPart:FindFirstChild("GrabBeam") and grabPart:FindFirstChild("BeamSound")) then
+        endGrab()
+        return
+    end
+
+    dragPart.Position = Camera.CFrame.LookVector * distance + Camera.CFrame.Position
+    dragPart.DragAttach.WorldOrientation = OrientAttachment.WorldOrientation
+    beamPart.CFrame = CFrame.lookAt(grabPart.Position, dragPart.Position, Vector3.new(0, 0, 1))
+
+    local curve = (grabPart.Position - dragPart.Position).Magnitude * 1.5
+    beamPart.GrabBeam.CurveSize1 = curve
+    grabPart.BeamSound.PlaybackSpeed = curve / 2 + 2.5
+
+    if not grabbedPart:IsDescendantOf(workspace) then
+        endGrab()
+    end
+end
+
+local function throw(actionName, inputState)
+    if inputState ~= Enum.UserInputState.Begin or actionName ~= "Throw" or not grabbing then
+        return
+    end
+
+    local part = grabbedPart
+    endGrab()
+
+    if not part or part.Anchored then
+        return
+    end
+
+    local look = Camera.CFrame.LookVector
+    local totalMass = 0
+
+    if part.Parent:IsA("Model") and part.Parent.Name ~= "Workspace" then
+        for _, child in pairs(part.Parent:GetChildren()) do
+            if child:IsA("BasePart") then
+                totalMass = totalMass + child.Mass
+            end
+        end
+
+        local velocity = look * 750 / totalMass + look * 15
+        if velocity.Magnitude > 100 then
+            velocity = look * 100
+        elseif velocity.Magnitude < 50 then
+            velocity = look * 50
+        end
+
+        for _, child in pairs(part.Parent:GetChildren()) do
+            if child:IsA("BasePart") then
+                child.Velocity = velocity
+            end
+        end
+        return
+    end
+
+    local velocity = look * 750 / (totalMass + part.Mass) + look * 15
+    if velocity.Magnitude > 100 then
+        velocity = look * 100
+    end
+    part.Velocity = velocity
+end
+
+local function positionCam()
+    if UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+    end
+
+    if Camera.CameraType ~= Enum.CameraType.Scriptable then
+        Camera.CameraType = Enum.CameraType.Scriptable
+    end
+
+    for _, descendant in pairs(Character:GetDescendants()) do
+        if descendant:IsA("BasePart") then
+            descendant.Transparency = 1
+        end
+    end
+
+    Camera.CFrame = CFrame.new(HumanoidRootPart.CFrame * camOffset) * Camera.CFrame.Rotation
+
+    if thumbstick2 then
+        nudgeOrientation(thumbstick2.Position.X * 2, -thumbstick2.Position.Y * 2)
+    end
+
+    if not grabbing then
+        RunService:UnbindFromRenderStep("camBinding")
+        Camera.CameraType = Enum.CameraType.Custom
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+        rotating = false
+    end
+end
+
+local function rotate(actionName, inputState)
+    if not grabbing or actionName ~= "Rotate" or inputState ~= Enum.UserInputState.Begin then
+        return
+    end
+
+    if rotating then
+        Camera.CameraType = Enum.CameraType.Custom
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+        RunService:UnbindFromRenderStep("camBinding")
+        rotating = false
+        CASButtonModule.ChangeColor("Rotate")
+        ActionEvent:Fire("RotatingControls", false)
+        ActionEvent:Fire("RotateControls", true)
+        return
+    end
+
+    camOffset = HumanoidRootPart.CFrame:ToObjectSpace(Camera.CFrame).Position
+    Camera.CameraType = Enum.CameraType.Scriptable
+    UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+    RunService:BindToRenderStep("camBinding", Enum.RenderPriority.Camera.Value - 1, positionCam)
+    rotating = true
+    ActionEvent:Fire("RotatingControls", true)
+    ActionEvent:Fire("RotateControls", false)
+    ActionEvent:Fire("")
+    CASButtonModule.ChangeColor("Rotate", Color3.new(0, 1, 1))
+end
+
+UserInputService.InputChanged:Connect(function(input, processed)
+    if not (grabbing and rotating) or processed or input.KeyCode == Enum.KeyCode.Thumbstick2 then
+        return
+    end
+
+    local inputType = input.UserInputType
+    if inputType == Enum.UserInputType.MouseMovement or inputType == Enum.UserInputType.Touch then
+        nudgeOrientation(input.Delta.X, input.Delta.Y)
+    end
+end)
+
+local function distanceChangeScrolling(actionName, inputState, input)
+    if not grabbing then
+        return
+    end
+
+    if input.Position.Z < 0 then
+        distance = math.max(3, math.ceil(distance + input.Position.Z * 2))
+        ExtendGrabLine:FireServer(distance)
+    elseif input.Position.Z > 0 then
+        distance = math.min(maxReach, math.floor(distance + input.Position.Z * 2))
+        ExtendGrabLine:FireServer(distance)
+    end
+end
+
+local function distanceChangeButtonToggle(actionName, inputState)
+    local pressed = inputState == Enum.UserInputState.Begin
+    local released = inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel
+
+    if actionName == "ZoomOut" then
+        if pressed then
+            zoomOutHeld = true
+            zoomInHeld = false
+        elseif released then
+            zoomOutHeld = false
+            zoomInHeld = false
+        end
+    elseif actionName == "ZoomIn" then
+        if pressed then
+            zoomInHeld = true
+            zoomOutHeld = false
+        elseif released then
+            zoomInHeld = false
+            zoomOutHeld = false
+        end
+    end
+end
+
+EndGrabEarly.OnClientEvent:Connect(function()
+    if grabbing then
+        grabbing = false
+        if grabParts and ShouldEndGrab then
+            endGrab()
+        end
+    end
+end)
+
+Humanoid.Died:Connect(function()
+    endGrab()
+end)
+
+script.LowQualityMode.Event:Connect(function()
+    lowQuality = true
+end)
+
+local function grab(actionName, inputState)
+    if actionName ~= "Grab" or inputState ~= Enum.UserInputState.Begin or Humanoid.Health <= 0 then
+        return
+    end
+
+    if grabbing then
+        endGrab()
+        return
+    end
+
+    if not targetRay then
+        return
+    end
+
+    local target = targetRay.Instance
+    local position = (target.CFrame * targetOffset).Position
+
+    CrosshairsFrame.Size = UDim2.new(0, 7, 0, 7)
+    ContextActionService:UnbindAction("Hold")
+    canHold = false
+    grabbing = true
+    GrabNotifyEvent:Fire(grabbing)
+
+    CASButtonModule.ChangeColor("Grab", Color3.new(0, 1, 1))
+    CASButtonModule.PlaceButton("Throw", throw)
+    CASButtonModule.PlaceButton("ZoomIn", distanceChangeButtonToggle)
+    CASButtonModule.PlaceButton("ZoomOut", distanceChangeButtonToggle)
+    CASButtonModule.PlaceButton("ZoomPC", distanceChangeScrolling)
+    CASButtonModule.PlaceButton("Rotate", rotate)
+    ActionEvent:Fire("HoldControls", false)
+    ActionEvent:Fire("GrabbingControls", true)
+    ActionEvent:Fire("GrabControls", false)
+
+    distance = math.clamp((position - Camera.CFrame.Position).Magnitude, 3, maxReach)
+
+    grabbedPart = target
+    grabParts = GrabPartsTemplate:Clone()
+    local parts = grabParts
+
+    if lowQuality then
+        parts.GrabPart.LowQualityGrabPartBall.Transparency = 0
+        parts.GrabPart.Transparency = 1
+        parts.BeamPart.GrabBeam.Segments = 30
+    end
+
+    parts.DragPart.Position = Camera.CFrame.LookVector * distance + Camera.CFrame.Position
+    CreateGrabLine:FireServer(target, targetOffset)
+    ExtendGrabLine:FireServer(distance)
+
+    local BeamColor = LocalPlayer:WaitForChild("BeamColor")
+    local ColorSequenceHolder = BeamColor:WaitForChild("ColorSequenceHolder")
+    local BallColorHolder = BeamColor:WaitForChild("BallColorHolder")
+    local FartherReach = LocalPlayer:FindFirstChild("FartherReach")
+
+    if FartherReach and FartherReach.Value == true then
+        parts.BeamPart.GrabBeam.Texture = "rbxassetid://8933355899"
+    end
+
+    for _, descendant in pairs(parts:GetDescendants()) do
+        if descendant:IsA("BasePart") then
+            descendant.Color = BallColorHolder.Value
+        elseif descendant:IsA("Beam") then
+            descendant.Color = ColorSequenceHolder.Color
+        end
+    end
+
+    if not target.Anchored then
+        target.AssemblyLinearVelocity = Head.AssemblyLinearVelocity
+        target.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+    end
+
+    parts.DragPart.Anchored = true
+    parts.GrabPart.GrabAttach.Orientation = OrientAttachment.WorldOrientation
+    parts.DragPart.DragAttach.WorldOrientation = OrientAttachment.WorldOrientation
+    parts.GrabPart.WeldConstraint.Part1 = target
+    parts.GrabPart.Position = position
+    parts.GrabPart.Anchored = false
+    parts.BeamPart.Anchored = true
+    parts.BeamPart.GrabBeam.Attachment0 = CamAttachment
+    parts.Parent = workspace
+
+    SetNetworkOwner:FireServer(target, Camera.CFrame)
+    zoomBusy = false
+    RunService:BindToRenderStep("dragBinding", Enum.RenderPriority.First.Value, drag)
+    RunService:BindToRenderStep("buttonDistanceMoving", Enum.RenderPriority.First.Value, distanceChangeButtonMoving)
+    parts.GrabPart.AttachSound:Play()
+
+    task.wait()
+
+    if grabParts and grabParts:FindFirstChild("GrabPart") then
+        grabParts.GrabPart.BeamSound:Play()
+    end
+end
+
+local function clearFakeItem()
+    if fakeItem then
+        if itemRemovingConn then itemRemovingConn:Disconnect() end
+        if itemAncestryConn then itemAncestryConn:Disconnect() end
+        if fakeItemRenderConn then fakeItemRenderConn:Disconnect() end
+        fakeItem:Destroy()
+        fakeItem = nil
+        fakeItemOriginalPrimary = nil
+        itemActive = false
+    end
+end
+
+local function useItem(actionName, inputState)
+    if inputState ~= Enum.UserInputState.Begin or holdBusy then
+        return
+    end
+
+    if heldItem then
+        Use:FireServer(heldItem)
+    end
+
+    if not itemActive then
+        itemActive = true
+        CASButtonModule.ChangeColor("HoldUse", Color3.new(0, 1, 1))
+
+        local destroyTime = heldItem and heldItem.HoldPart:GetAttribute("DestroysSelfTime")
+        if destroyTime then
+            task.wait(destroyTime - 0.1)
+            if heldItem then
+                holdBusy = true
+            end
+        end
+    else
+        itemActive = false
+        CASButtonModule.ChangeColor("HoldUse")
+    end
+end
+
+local function holdOrientation(deltaTime, item, holdPart)
+    local position, target = ClientHoldPositions.HoldItem(itemActive, Humanoid, item, Camera, holdPart, lastCamRotation, deltaTime)
+    item:SetPrimaryPartCFrame(CFrame.new(position.Position) * holdPart.CFrame.Rotation)
+    item:SetPrimaryPartCFrame(holdPart.CFrame:Lerp(target, 0.1))
+    lastCamRotation = Camera.CFrame.Rotation
+end
+
+local function dropItem(actionName, inputState)
+    if holdBusy or heldItem == nil then
+        return
+    end
+
+    if not (inputState == Enum.UserInputState.Begin or inputState == nil) then
+        return
+    end
+
+    holdBusy = true
+
+    if fakeItem then
+        fakeItem.PrimaryPart = fakeItemOriginalPrimary
+    end
+    clearFakeItem()
+
+    local params = RaycastParams.new()
+    params.FilterDescendantsInstances = Character:GetDescendants()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
+
+    local hit = workspace:Raycast(Camera.CFrame.Position, Camera.CFrame.LookVector * 8, params)
+    local dropCFrame
+    if hit then
+        dropCFrame = CFrame.new(hit.Position)
+    else
+        dropCFrame = CFrame.new(Camera.CFrame.Position + Camera.CFrame.LookVector * 8)
+    end
+
+    local rotateOrientPart = workspace:WaitForChild("RotateOrientPart")
+    local orientation = Vector3.new(rotateOrientPart.Orientation.X, rotateOrientPart.Orientation.Y, rotateOrientPart.Orientation.Z)
+
+    if heldItem.HoldPart.DropItemRemoteFunction:InvokeServer(heldItem, dropCFrame, orientation) == true then
+        for _, saved in pairs(savedProps) do
+            local ref = saved.PartReference
+            if ref:IsA("BasePart") then
+                ref.Transparency = saved.Transparency
+                ref.CanCollide = saved.CanCollide
+                ref.CanTouch = saved.CanTouch
+                ref.CanQuery = saved.CanQuery
+            elseif ref:IsA("Decal") or ref:IsA("Texture") then
+                ref.Transparency = saved.Transparency
+            elseif ref:IsA("ParticleEmitter") or ref:IsA("SurfaceGui") then
+                ref.Enabled = saved.Enabled
+            end
+        end
+        savedProps = {}
+
+        ContextActionService:UnbindAction("HoldUse")
+        ContextActionService:UnbindAction("HoldDrop")
+        ActionEvent:Fire("HoldingControls", false)
+        ActionEvent:Fire("HoldControls", false)
+        itemActive = false
+        heldItem = nil
+        holdTarget = nil
+    end
+
+    holdBusy = false
+end
+
+local function pickUp(actionName, inputState)
+    if heldItem ~= nil or inputState ~= Enum.UserInputState.Begin or holdBusy or not holdTarget then
+        return
+    end
+
+    holdBusy = true
+    local item = holdTarget
+
+    clearFakeItem()
+
+    fakeItem = holdTarget:Clone()
+    fakeItemOriginalPrimary = fakeItem.PrimaryPart
+    fakeItem.PrimaryPart = fakeItem.HoldPart
+
+    savedProps = {}
+    for _, descendant in pairs(holdTarget:GetDescendants()) do
+        if descendant:IsA("BasePart") then
+            table.insert(savedProps, {
+                PartReference = descendant,
+                CanCollide = descendant.CanCollide,
+                CanTouch = descendant.CanTouch,
+                CanQuery = descendant.CanQuery,
+                Transparency = descendant.Transparency,
+            })
+        elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
+            table.insert(savedProps, {
+                PartReference = descendant,
+                Transparency = descendant.Transparency,
+            })
+        elseif descendant:IsA("SurfaceGui") or descendant:IsA("ParticleEmitter") then
+            table.insert(savedProps, {
+                PartReference = descendant,
+                Enabled = descendant.Enabled,
+            })
+        end
+    end
+
+    if item.HoldPart.HoldItemRemoteFunction:InvokeServer(item, Character) == true then
+        endGrab()
+        ContextActionService:UnbindAction("Grab")
+        grabButtonPlaced = false
+        heldItem = item
+        ContextActionService:UnbindAction("Hold")
+        CASButtonModule.PlaceButton("HoldUse", useItem)
+        CASButtonModule.PlaceButton("HoldDrop", dropItem)
+        ActionEvent:Fire("HoldControls", false)
+        ActionEvent:Fire("HoldingControls", true)
+
+        local holdPart = fakeItem:WaitForChild("HoldPart")
+        holdPart:WaitForChild("RigidConstraint"):Destroy()
+        fakeItem.Parent = workspace
+        lastCamRotation = Camera.CFrame.Rotation
+
+        itemAncestryConn = item.AncestryChanged:Connect(function()
+            if not item:IsDescendantOf(workspace) then
+                holdBusy = true
+                clearFakeItem()
+                ContextActionService:UnbindAction("HoldUse")
+                ContextActionService:UnbindAction("HoldDrop")
+                ActionEvent:Fire("HoldControls", false)
+                ActionEvent:Fire("HoldingControls", false)
+                heldItem = nil
+                holdTarget = nil
+                holdBusy = false
+            end
+        end)
+
+        itemRemovingConn = item.DescendantRemoving:Connect(function(removed)
+            if removed.Name == "EdiblePart" and fakeItem then
+                for _, descendant in pairs(fakeItem:GetDescendants()) do
+                    if descendant.Name == "EdiblePart" then
+                        descendant:Destroy()
+                    end
+                end
+            end
+        end)
+
+        for _, descendant in pairs(item:GetDescendants()) do
+            if descendant:IsA("BasePart") then
+                descendant.CanTouch = false
+                descendant.CanQuery = false
+                descendant.CanCollide = false
+                descendant.Transparency = 1
+            elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
+                descendant.Transparency = 1
+            elseif descendant:IsA("ParticleEmitter") or descendant:IsA("SurfaceGui") then
+                descendant.Enabled = false
+            end
+        end
+
+        for _, descendant in pairs(fakeItem:GetDescendants()) do
+            if descendant:IsA("BasePart") then
+                descendant.CanTouch = false
+                descendant.CanQuery = false
+                descendant.CanCollide = false
+                descendant.Massless = true
+                descendant.Anchored = true
+            elseif descendant.Name == "FoodSizzling" then
+                descendant:Destroy()
+            end
+        end
+
+        fakeItem:SetPrimaryPartCFrame(Camera.CFrame + Camera.CFrame.LookVector * 1.25 + Camera.CFrame.UpVector * -0.75)
+        fakeItemRenderConn = RunService.RenderStepped:Connect(function(deltaTime)
+            if fakeItem then
+                holdOrientation(deltaTime, fakeItem, holdPart)
+            end
+        end)
+    else
+        clearFakeItem()
+        savedProps = {}
+    end
+
+    holdBusy = false
+end
+
+Humanoid.Died:Connect(function()
+    if heldItem then
+        dropItem()
+    end
+end)
+
+local function resetHoldPrompt()
+    canHold = false
+    ContextActionService:UnbindAction("Hold")
+    ActionEvent:Fire("HoldControls", false)
+    CASButtonModule.PlaceButton("Grab", grab)
+    ActionEvent:Fire("GrabControls", true)
+    grabButtonPlaced = true
+    holdTarget = nil
+end
+
+CASButtonModule.PlaceButton("Grab", grab)
+grabButtonPlaced = true
+
+RunService.Stepped:Connect(function()
+    if grabbing or not controlsEnabled then
+        if not hasTarget then
+            hasTarget = true
+            CASButtonModule.GrayOutButton("Grab", true)
+            CASButtonModule.ChangeColor("Grab", Color3.new(0, 1, 1))
+            ActionEvent:Fire("GrabControls", false)
+        end
+        return
+    end
+
+    if heldItem ~= nil then
+        return
+    end
+
+    local ray, offset = RaycastModule.RaycastFromCam(LocalPlayer, maxReach)
+
+    if ray then
+        if not hasTarget then
+            hasTarget = true
+
+            if not grabButtonPlaced then
+                CASButtonModule.PlaceButton("Grab", grab)
+                ActionEvent:Fire("GrabControls", true)
+                grabButtonPlaced = true
+            end
+
+            CASButtonModule.GrayOutButton("Grab", false)
+            ActionEvent:Fire("GrabControls", true)
+            CrosshairsFrame.Size = UDim2.new(0, 21, 0, 21)
+        end
+
+        targetRay = ray
+        targetOffset = offset
+
+        local model = ray.Instance.Parent
+        if model:IsA("Model") then
+            local holdPart = model:FindFirstChild("HoldPart")
+
+            if holdPart then
+                local constraint = holdPart:FindFirstChild("RigidConstraint")
+                if constraint and constraint.Attachment1 == nil then
+                    if not canHold then
+                        canHold = true
+                        holdTarget = model
+                        CASButtonModule.PlaceButton("Hold", pickUp)
+                        ActionEvent:Fire("HoldControls", true)
+                    elseif holdTarget ~= model then
+                        resetHoldPrompt()
+                    end
+                end
+            elseif canHold then
+                resetHoldPrompt()
+            end
+        end
+    else
+        if hasTarget then
+            hasTarget = false
+
+            if not grabButtonPlaced then
+                CASButtonModule.PlaceButton("Grab", grab)
+                ActionEvent:Fire("GrabControls", true)
+                grabButtonPlaced = true
+            end
+
+            CASButtonModule.GrayOutButton("Grab", true)
+            ActionEvent:Fire("GrabControls", false)
+            CrosshairsFrame.Size = UDim2.new(0, 11, 0, 11)
+        end
+
+        targetRay = nil
+        targetOffset = nil
+
+        if canHold then
+            resetHoldPrompt()
+        end
+    end
+end)
+
+script:WaitForChild("ToggleMobileButtonVisibility").Event:Connect(function(visible)
+    if visible ~= false then
+        CASButtonModule.PlaceButton("Grab", grab)
+        ActionEvent:Fire("GrabControls", true)
+        grabButtonPlaced = true
+        controlsEnabled = true
+        return
+    end
+
+    controlsEnabled = false
+    ActionEvent:Fire("RotatingControls", false)
+    ActionEvent:Fire("RotateControls", false)
+    ActionEvent:Fire("GrabbingControls", false)
+    ActionEvent:Fire("GrabControls", false)
+    ActionEvent:Fire("HoldControls", false)
+    ActionEvent:Fire("HoldingControls", false)
+    dropItem()
+    endGrab()
+
+    for _, action in ipairs({ "Grab", "Throw", "ZoomPC", "ZoomIn", "ZoomOut", "Rotate", "Hold", "HoldUse", "HoldDrop" }) do
+        ContextActionService:UnbindAction(action)
+    end
+
+    canHold = false
+    grabButtonPlaced = false
+end)
+
+return GrabScript
