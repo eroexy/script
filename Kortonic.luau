@@ -632,7 +632,7 @@ function Kortonic:CreateWindow(Info)
             InputService.MouseIconEnabled = false
         elseif CursorWasActive then
             CursorWasActive = false
-            InputService.MouseIconEnabled = true
+            InputService.MouseIconEnabled = false
         end
     end
 
