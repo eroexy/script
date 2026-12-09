@@ -9,8 +9,8 @@ getgenv().Started = getgenv().Started or false
 local LocalPlayer = Players.LocalPlayer
 
 local function StartGrabScript()
-    getgenv().Started = true
     if getgenv().Started then return end
+    getgenv().Started = true
     local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
     local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
 
@@ -205,10 +205,6 @@ local function StartGrabScript()
             local curveSize = (GrabPart.Position - DragPart.Position).Magnitude * 1.5
             activeGrabParts.BeamPart.GrabBeam.CurveSize1 = curveSize
             GrabPart.BeamSound.PlaybackSpeed = curveSize / 2 + 2.5
-
-            if grabbedPart:IsDescendantOf(workspace) == false then
-                endGrab("Throw")
-            end
         end
     end
 
@@ -415,9 +411,9 @@ local function StartGrabScript()
     end
 
     EndGrabEarly.OnClientEvent:Connect(function()
-        -- if isGrabbing == true and getgenv().ShouldEndGrab then
-        --     endGrab("Throw")
-        -- end
+        if isGrabbing == true and getgenv().ShouldEndGrab then
+            endGrab("Throw")
+        end
     end)
 
     Humanoid.Died:Connect(function()
