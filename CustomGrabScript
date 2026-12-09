@@ -5,9 +5,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Started = false
 local LocalPlayer = Players.LocalPlayer
 
 local function StartGrabScript()
+    Started = true
+    if Started then return end
     local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
     local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
 
@@ -182,13 +185,15 @@ local function StartGrabScript()
 
     local function drag()
         if isGrabbing == true then
+            local GrabParts = workspace:FindFirstChild("GrabParts")
             local DragPart = activeGrabParts and activeGrabParts:FindFirstChild("DragPart")
             local GrabPart = activeGrabParts and activeGrabParts:FindFirstChild("GrabPart")
 
-            if not GrabPart or not DragPart then
+            if not GrabParts then
                 endGrab("Throw")
                 return 
             end
+
             DragPart.Position = Camera.CFrame.LookVector * distance + Camera.CFrame.Position
             DragPart.DragAttach.WorldOrientation = orientAttachment.WorldOrientation
             activeGrabParts.BeamPart.CFrame = CFrame.lookAt(
@@ -871,9 +876,16 @@ local function StartGrabScript()
     script:WaitForChild("ToggleMobileButtonVisibility").Event:Connect(function(visible)
         if visible ~= false then
             CASButtonModule.PlaceButton("Grab", grab)
-            ActionEvent:Fire("GrabControls", true)
             grabButtonPlaced = true
             controlsEnabled = true
+
+            -- crosshairOnTarget = false
+            -- targetResult = nil
+            -- targetOffset = nil
+            -- CrosshairsFrame.Size = UDim2.new(0, 11, 0, 11)
+            -- CASButtonModule.ChangeColor("Grab")
+            -- CASButtonModule.GrayOutButton("Grab", true)
+            -- ActionEvent:Fire("GrabControls", false)
             return
         end
 
@@ -905,4 +917,7 @@ end
 
 StartGrabScript()
 
-LocalPlayer.CharacterAdded:Connect(StartGrabScript)
+LocalPlayer.CharacterAdded:Connect(function()
+    Started = false
+    StartGrabScript()
+end)
