@@ -5,19 +5,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Started = false
+getgenv().Started = getgenv().Started or false
 local LocalPlayer = Players.LocalPlayer
 
 local function StartGrabScript()
-    Started = true
-    if Started then return end
+    getgenv().Started = true
+    if getgenv().Started then return end
     local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
     local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
 
     local script = Character:WaitForChild("GrabbingScript")
     if script then script.Disabled = true end
 
-    getgenv().ShouldEndGrab = true
+    getgenv().ShouldEndGrab = getgenv().ShouldEndGrab or true
 
     local CASButtonModule = require(PlayerScripts:WaitForChild("CASButtonModule"))
     local RaycastModule = require(PlayerScripts:WaitForChild("RaycastModule"))
@@ -690,7 +690,6 @@ local function StartGrabScript()
         end
 
         if item.HoldPart.HoldItemRemoteFunction:InvokeServer(item, Character) == true then
-            endGrab("Throw")
             ContextActionService:UnbindAction("Grab")
             grabButtonPlaced = false
             heldItem = item
@@ -918,6 +917,6 @@ end
 StartGrabScript()
 
 LocalPlayer.CharacterAdded:Connect(function()
-    Started = false
+    getgenv().Started = false
     StartGrabScript()
 end)
