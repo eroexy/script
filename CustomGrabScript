@@ -415,9 +415,9 @@ local function StartGrabScript()
     end
 
     EndGrabEarly.OnClientEvent:Connect(function()
-        if isGrabbing == true and getgenv().ShouldEndGrab then
-            endGrab("Throw")
-        end
+        -- if isGrabbing == true and getgenv().ShouldEndGrab then
+        --     endGrab("Throw")
+        -- end
     end)
 
     Humanoid.Died:Connect(function()
