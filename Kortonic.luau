@@ -1940,9 +1940,7 @@ function Kortonic:CreateWindow(Info)
             end
 
             function GroupBox:SetText(v)
-                if Text then
-                    Text = v
-                end
+                Text.Text = v
             end
 
             local function BuildColorPicker(Owner, RightHolder, Table)
@@ -2022,6 +2020,7 @@ function Kortonic:CreateWindow(Info)
                     local B = math.round(HSVColor.B * 255)
 
                     Value = Color3.fromRGB(R, G, B)
+                    ColorPicker.Value = Value
                     Fill.BackgroundColor3 = Value
 
                     if PopupUI then
@@ -2069,7 +2068,6 @@ function Kortonic:CreateWindow(Info)
 
                     local Current = PopupUI
                     PopupUI = nil
-                    Open = false
                     DraggingArea = false
                     DraggingHue = false
 
@@ -2082,8 +2080,6 @@ function Kortonic:CreateWindow(Info)
 
                 local function OpenPopup()
                     if PopupUI then return end
-
-                    Open = true
 
                     local Width, Height = 220, 200
 
@@ -2535,7 +2531,8 @@ function Kortonic:CreateWindow(Info)
                         Table.Name = Name
                     end
 
-                    return BuildColorPicker(Toggle, Toggle.Right, Table)
+                    Toggle.ColorPicker = BuildColorPicker(Toggle, Toggle.Right, Table)
+                    return Toggle
                 end
 
                 local State = Info.Default == true
@@ -2856,8 +2853,8 @@ function Kortonic:CreateWindow(Info)
 				    KeyPadding.Parent = KeyBtn
 				
 				    local function Layout()
-				        ToggleText.Size = UDim2.new(1, -(TextLeft + KeyFrame.AbsoluteSize.X + 8), 0, 18)
-				    end
+                        LayoutText()
+                    end
 				
 				    table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
 				    Layout()
@@ -3208,11 +3205,16 @@ function Kortonic:CreateWindow(Info)
 				    function Keybind:OnChanged(Func)
 				        if type(Func) == "function" then table.insert(ChangedFuncs, Func) end
 				    end
+
+                    function Keybind:AddColorPicker(Name, Table)
+                        return Toggle:AddColorPicker(Name, Table)
+                    end
 				
 				    Toggle.Keybind = Keybind
 				
 				    if Name then
 				        Kortonic.Keybinds[Name] = Keybind
+                        Kortonic[Name] = Keybind
 				    end
 				
 				    return Keybind
@@ -3332,12 +3334,12 @@ function Kortonic:CreateWindow(Info)
                 end
 
                 function Button:SetIcon(v)
-                    ButtonIcon.Image = v
+                    if not ButtonIcon then return end
+                    Do.ApplyIcon(ButtonIcon, v)
                     ButtonIcon.Visible = v ~= nil and v ~= ""
                 end
 
                 function Button:SetVisible(v)
-                    if not ButtonIcon then return end
                     ButtonFrame.Visible = v
                 end
 
@@ -3585,13 +3587,6 @@ function Kortonic:CreateWindow(Info)
                 RightLayout.Parent = Right
 
                 Label.Right = Right
-
-                local function LayoutText()
-                    local Width = Right.AbsoluteSize.X
-                    ToggleText.Size = UDim2.new(1, -(TextLeft + Width + (Width > 0 and 8 or 0)), 0, 18)
-                end
-
-                table.insert(Connection, Right:GetPropertyChangedSignal("AbsoluteSize"):Connect(LayoutText))
 			
 			    local function SetHeight(Height)
 			        CurrentHeight = Height
@@ -3687,7 +3682,8 @@ function Kortonic:CreateWindow(Info)
                         Table.Name = Name
                     end
 
-                    return BuildColorPicker(Label, Label.Right, Table)
+                    Label.ColorPicker = BuildColorPicker(Label, Label.Right, Table)
+                    return Label
                 end
 			
 			    function Label:AddKeybind(Name, KInfo)
@@ -4184,7 +4180,11 @@ function Kortonic:CreateWindow(Info)
 				            table.insert(ChangedFuncs, Func)
 				        end
 				    end
-				
+
+                    function Keybind:AddColorPicker(Name, Table)
+                        return Label:AddColorPicker(Name, Table)
+                    end
+
 				    Label.Keybind = Keybind
 				
 				    if Name then
