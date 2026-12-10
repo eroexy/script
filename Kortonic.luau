@@ -2002,10 +2002,8 @@ function Kortonic:CreateWindow(Info)
                 FillButton.Parent = Fill
 
                 local function Fire(Callback)
-                    local R, G, B = GetRGB()
-
                     if Callback and Table.Callback then
-                        task.spawn(Table.Callback, tostring(R) .. ", " .. tostring(G) .. ", " .. tostring(B))
+                        task.spawn(Table.Callback, Value)
                     end
 
                     if Table.Name then
@@ -2502,8 +2500,7 @@ function Kortonic:CreateWindow(Info)
                 UpdateColor(false)
 
                 if Table.Callback then
-                    local R, G, B = GetRGB()
-                    Table.Callback(tostring(R) .. ", " .. tostring(G) .. ", " .. tostring(B))
+                    Table.Callback(Value)
                 end
 
                 return ColorPicker
