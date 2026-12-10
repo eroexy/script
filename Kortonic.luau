@@ -1999,14 +1999,15 @@ function Kortonic:CreateWindow(Info)
 
                 local function Fire(Callback)
                     if Callback and Table.Callback then
-                        local Color = string.format(
+                        local RGB = string.format(
                             "%d, %d, %d",
                             math.round(Value.R * 255),
                             math.round(Value.G * 255),
                             math.round(Value.B * 255)
                         )
 
-                        task.spawn(Table.Callback, Color)
+                        local R, G, B = RGB:match("(%d+), (%d+), (%d+)")
+                        task.spawn(Table.Callback, Color3.fromRGB(tonumber(R), tonumber(G), tonumber(B)))
                     end
 
                     if Table.Name then
