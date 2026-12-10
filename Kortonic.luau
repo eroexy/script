@@ -1,4 +1,4 @@
--- Services
+-- Services 
 local Tween = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local InputService = game:GetService("UserInputService")
@@ -1999,7 +1999,14 @@ function Kortonic:CreateWindow(Info)
 
                 local function Fire(Callback)
                     if Callback and Table.Callback then
-                        task.spawn(Table.Callback, Value)
+                        local Color = string.format(
+                            "Color3.fromRGB(%d, %d, %d)",
+                            math.round(Value.R * 255),
+                            math.round(Value.G * 255),
+                            math.round(Value.B * 255)
+                        )
+
+                        task.spawn(Table.Callback, Color)
                     end
 
                     if Table.Name then
@@ -2045,7 +2052,7 @@ function Kortonic:CreateWindow(Info)
                     Saturation = math.clamp((Input.Position.X - AreaPosition.X) / math.max(AreaSize.X, 1), 0, 1)
                     Brightness = 1 - math.clamp((Input.Position.Y - AreaPosition.Y) / math.max(AreaSize.Y, 1), 0, 1)
 
-                    Fire(Value)
+                    UpdateColor(true)
                 end
 
                 local function UpdateHue(Input)
@@ -2056,7 +2063,7 @@ function Kortonic:CreateWindow(Info)
 
                     Hue = math.clamp((Input.Position.Y - BarPosition.Y) / math.max(BarSize.Y, 1), 0, 1)
 
-                    Fire(Value)
+                    UpdateColor(true)
                 end
 
                 local function Close()
@@ -2359,12 +2366,10 @@ function Kortonic:CreateWindow(Info)
                             local G = tonumber(Hex:sub(3, 4), 16)
                             local B = tonumber(Hex:sub(5, 6), 16)
 
-                            Value = Color3.fromRGB(R, G, B)
-                            Hue, Saturation, Brightness = Value:ToHSV()
-                            Fire(Value)
-                        else
-                            Fire(Value)
+                            Hue, Saturation, Brightness = Color3.fromRGB(R, G, B):ToHSV()
                         end
+
+                        UpdateColor(true)
                     end))
 
                     table.insert(PopupConnections, RGBBox.Focused:Connect(function()
@@ -2380,14 +2385,11 @@ function Kortonic:CreateWindow(Info)
                             R, G, B = tonumber(R), tonumber(G), tonumber(B)
 
                             if R <= 255 and G <= 255 and B <= 255 then
-                                Value = Color3.fromRGB(R, G, B)
-                                Hue, Saturation, Brightness = Value:ToHSV()
-                                Fire(Value)
-                                return
+                                Hue, Saturation, Brightness = Color3.fromRGB(R, G, B):ToHSV()
                             end
                         end
 
-                        Fire(Value)
+                        UpdateColor(true)
                     end))
 
                     table.insert(PopupConnections, Overlay.Activated:Connect(Close))
@@ -2436,20 +2438,27 @@ function Kortonic:CreateWindow(Info)
                 end))
 
                 function ColorPicker:SetValue(R, G, B)
+                    local Color
+
                     if typeof(R) == "Color3" then
-                        Value = R
+                        Color = R
                     elseif typeof(R) == "number" and typeof(G) == "number" and typeof(B) == "number" then
-                        Value = Color3.fromRGB(R, G, B)
+                        Color = Color3.fromRGB(R, G, B)
                     else
                         return
                     end
 
-                    Hue, Saturation, Brightness = Value:ToHSV()
-                    UpdateColor(false)
+                    Value = Color
+                    Hue, Saturation, Brightness = Color:ToHSV()
+                    UpdateColor(true)
                 end
 
                 function ColorPicker:GetValue()
-                    return Value
+                    return Color3.fromRGB(
+                        math.round(Value.R * 255),
+                        math.round(Value.G * 255),
+                        math.round(Value.B * 255)
+                    )
                 end
 
                 function ColorPicker:SetText(v)
@@ -2493,10 +2502,6 @@ function Kortonic:CreateWindow(Info)
 
                 Fire(Value)
 
-                if Table.Callback then
-                    Table.Callback(Value)
-                end
-
                 return ColorPicker
             end
 
@@ -2522,8 +2527,19 @@ function Kortonic:CreateWindow(Info)
                         Table.Name = Name
                     end
 
-                    Toggle.ColorPicker = BuildColorPicker(Toggle, Toggle.Right, Table)
-                    return Toggle
+                    local Picker = BuildColorPicker(Toggle, Toggle.Right, Table)
+
+                    Toggle.ColorPicker = Picker
+
+                    function Picker:AddColorPicker(...)
+                        return Toggle:AddColorPicker(...)
+                    end
+
+                    function Picker:AddKeybind(...)
+                        return Toggle:AddKeybind(...)
+                    end
+
+                    return Picker
                 end
 
                 local State = Info.Default == true
@@ -3512,13 +3528,14 @@ function Kortonic:CreateWindow(Info)
 			    end
 			
 			    local Label = {
-			        Text = Data.Text,
-			        DoesWrap = Data.DoesWrap,
-			        Visible = Data.Visible,
-			        Type = "Label",
-			        Destroyed = false,
-			        Keybind = nil :: any,
-			    }
+                    Text = Data.Text,
+                    DoesWrap = Data.DoesWrap,
+                    Visible = Data.Visible,
+                    Type = "Label",
+                    Destroyed = false,
+                    Keybind = nil :: any,
+                    ColorPicker = nil :: any,
+                }
 			
 			    local Alignments = {
 			        Left = Enum.TextXAlignment.Left,
@@ -3661,7 +3678,7 @@ function Kortonic:CreateWindow(Info)
 			        Kortonic.Labels[Data.Idx] = Label
 			    end
 
-                function Label:AddColorPicker(Name, Table)
+               function Label:AddColorPicker(Name, Table)
                     if type(Name) == "table" then
                         Table = Name
                         Name = nil
@@ -3673,8 +3690,19 @@ function Kortonic:CreateWindow(Info)
                         Table.Name = Name
                     end
 
-                    Label.ColorPicker = BuildColorPicker(Label, Label.Right, Table)
-                    return Label
+                    local Picker = BuildColorPicker(Label, Label.Right, Table)
+
+                    Label.ColorPicker = Picker
+
+                    function Picker:AddColorPicker(...)
+                        return Label:AddColorPicker(...)
+                    end
+
+                    function Picker:AddKeybind(...)
+                        return Label:AddKeybind(...)
+                    end
+
+                    return Picker
                 end
 			
 			    function Label:AddKeybind(Name, KInfo)
