@@ -1,5 +1,5 @@
-getgenv().GrabBeamScriptRan = true
 if getgenv().GrabBeamScriptRan then return end
+getgenv().GrabBeamScriptRan = true
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
