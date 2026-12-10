@@ -11,7 +11,7 @@ local CreateGrabLine = ReplicatedStorage.GrabEvents.CreateGrabLine
 local DestroyGrabLine = ReplicatedStorage.GrabEvents.DestroyGrabLine
 local ExtendGrabLine = ReplicatedStorage.GrabEvents.ExtendGrabLine
 
-local script = Players.LocalPlayer.PlayerScripts:WaitForChild("CharacterAndBeamMove")
+local script = Players.LocalPlayer.PlayerScripts:WaitForChild("CharacterAndBeamMove", 10)
 if script then script.Disabled = true end
 
 local Camera = workspace.CurrentCamera
