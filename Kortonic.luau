@@ -1982,6 +1982,7 @@ function Kortonic:CreateWindow(Info)
                 Fill.Size = UDim2.fromOffset(18, 18)
                 Fill.ZIndex = 3
                 Fill.Parent = RightHolder
+                Fill.BackgroundColor3 = Value
 
                 local FillCorner = Instance.new("UICorner")
                 FillCorner.CornerRadius = UDim.new(0, 4)
@@ -2441,11 +2442,7 @@ function Kortonic:CreateWindow(Info)
                     if typeof(R) == "Color3" then
                         Value = R
                     elseif typeof(R) == "number" and typeof(G) == "number" and typeof(B) == "number" then
-                        Value = Color3.fromRGB(
-                            math.clamp(math.round(R), 0, 255),
-                            math.clamp(math.round(G), 0, 255),
-                            math.clamp(math.round(B), 0, 255)
-                        )
+                        Value = Color3.fromRGB(R, G, B)
                     else
                         return
                     end
