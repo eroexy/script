@@ -2000,7 +2000,7 @@ function Kortonic:CreateWindow(Info)
                 local function Fire(Callback)
                     if Callback and Table.Callback then
                         local Color = string.format(
-                            "Color3.fromRGB(%d, %d, %d)",
+                            "%d, %d, %d",
                             math.round(Value.R * 255),
                             math.round(Value.G * 255),
                             math.round(Value.B * 255)
