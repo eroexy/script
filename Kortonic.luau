@@ -1971,10 +1971,6 @@ function Kortonic:CreateWindow(Info)
                     return Signal
                 end
 
-                local function GetRGB()
-                    return math.round(Value.R * 255), math.round(Value.G * 255), math.round(Value.B * 255)
-                end
-
                 local Fill = Instance.new("Frame")
                 Fill.BackgroundColor3 = Value
                 Fill.BorderSizePixel = 0
@@ -1982,7 +1978,6 @@ function Kortonic:CreateWindow(Info)
                 Fill.Size = UDim2.fromOffset(18, 18)
                 Fill.ZIndex = 3
                 Fill.Parent = RightHolder
-                Fill.BackgroundColor3 = Value
 
                 local FillCorner = Instance.new("UICorner")
                 FillCorner.CornerRadius = UDim.new(0, 4)
@@ -1990,7 +1985,7 @@ function Kortonic:CreateWindow(Info)
 
                 local FillStroke = Instance.new("UIStroke")
                 FillStroke.Color = Color3.fromRGB(120, 120, 120)
-                FillStroke.Thickness = 1.5
+                FillStroke.Thickness = 1
                 FillStroke.Parent = Fill
 
                 local FillButton = Instance.new("TextButton")
@@ -2036,7 +2031,9 @@ function Kortonic:CreateWindow(Info)
                         end
                     end
 
-                    Fire(Callback)
+                    if Callback then
+                        Fire(Value)
+                    end
                 end
 
                 local function UpdateArea(Input)
@@ -2048,7 +2045,7 @@ function Kortonic:CreateWindow(Info)
                     Saturation = math.clamp((Input.Position.X - AreaPosition.X) / math.max(AreaSize.X, 1), 0, 1)
                     Brightness = 1 - math.clamp((Input.Position.Y - AreaPosition.Y) / math.max(AreaSize.Y, 1), 0, 1)
 
-                    UpdateColor(true)
+                    Fire(Value)
                 end
 
                 local function UpdateHue(Input)
@@ -2059,7 +2056,7 @@ function Kortonic:CreateWindow(Info)
 
                     Hue = math.clamp((Input.Position.Y - BarPosition.Y) / math.max(BarSize.Y, 1), 0, 1)
 
-                    UpdateColor(true)
+                    Fire(Value)
                 end
 
                 local function Close()
@@ -2364,9 +2361,9 @@ function Kortonic:CreateWindow(Info)
 
                             Value = Color3.fromRGB(R, G, B)
                             Hue, Saturation, Brightness = Value:ToHSV()
-                            UpdateColor(true)
+                            Fire(Value)
                         else
-                            UpdateColor(false)
+                            Fire(Value)
                         end
                     end))
 
@@ -2385,12 +2382,12 @@ function Kortonic:CreateWindow(Info)
                             if R <= 255 and G <= 255 and B <= 255 then
                                 Value = Color3.fromRGB(R, G, B)
                                 Hue, Saturation, Brightness = Value:ToHSV()
-                                UpdateColor(true)
+                                Fire(Value)
                                 return
                             end
                         end
 
-                        UpdateColor(false)
+                        Fire(Value)
                     end))
 
                     table.insert(PopupConnections, Overlay.Activated:Connect(Close))
@@ -2400,7 +2397,7 @@ function Kortonic:CreateWindow(Info)
                         table.insert(Connection, PopupConnection)
                     end
 
-                    UpdateColor(false)
+                    Fire(Value)
 
                     Do.Tween(PanelScale, { Scale = 1 }, 0.35)
                     Do.Tween(PanelStroke, { Transparency = 0 }, 0.3)
@@ -2448,7 +2445,7 @@ function Kortonic:CreateWindow(Info)
                     end
 
                     Hue, Saturation, Brightness = Value:ToHSV()
-                    UpdateColor(true)
+                    UpdateColor(false)
                 end
 
                 function ColorPicker:GetValue()
@@ -2494,7 +2491,7 @@ function Kortonic:CreateWindow(Info)
                     Kortonic.ColorPickers[Table.Name] = ColorPicker
                 end
 
-                UpdateColor(false)
+                Fire(Value)
 
                 if Table.Callback then
                     Table.Callback(Value)
