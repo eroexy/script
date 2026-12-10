@@ -26,6 +26,7 @@ Kortonic.Dropdowns = {}
 Kortonic.Inputs = {}
 Kortonic.Keybinds = {}
 Kortonic.Sliders = {}
+Kortonic.ColorPickers = {}
 
 local Accent = Color3.fromRGB(36, 96, 200)
 
@@ -194,7 +195,7 @@ end
 function Kortonic:SaveConfig()
     if not (writefile and makefolder and isfolder) then return false end
 
-    local Data = { Toggles = {}, Dropdowns = {}, Sliders = {}, Inputs = {}, Keybinds = {} }
+    local Data = { Toggles = {}, Dropdowns = {}, Sliders = {}, Inputs = {}, Keybinds = {}, ColorPickers = {} }
 
     for Name, Toggle in pairs(self.Toggles) do
         Data.Toggles[Name] = Toggle:GetValue()
@@ -216,6 +217,10 @@ function Kortonic:SaveConfig()
 
     for Name, Input in pairs(self.Inputs) do
         Data.Inputs[Name] = Input.Value
+    end
+
+    for Name, Picker in pairs(self.ColorPickers) do
+        Data.ColorPickers[Name] = { Color = Picker.Value:ToHex(), Transparency = Picker.Transparency }
     end
 
     if not isfolder(self.Config.Folder) then
@@ -276,6 +281,14 @@ function Kortonic:LoadConfig()
     for Name, Value in pairs(Data.Inputs or {}) do
         local Input = self.Inputs[Name]
         if Input then Input:SetValue(Value) end
+    end
+
+    for Name, Value in pairs(Data.ColorPickers or {}) do
+        local Picker = self.ColorPickers[Name]
+        if Picker and type(Value) == "table" then
+            local HexOk, Color = pcall(Color3.fromHex, tostring(Value.Color))
+            if HexOk then Picker:SetValue(Color, Value.Transparency) end
+        end
     end
 
     Config.Loading = false
@@ -903,6 +916,8 @@ function Kortonic:CreateWindow(Info)
             SearchBox:ReleaseFocus()
 
             Entry.Tab:SetActive()
+
+            if Entry.OnJump then pcall(Entry.OnJump) end
 
             task.spawn(function()
                 task.wait()
@@ -1714,7 +1729,7 @@ function Kortonic:CreateWindow(Info)
             GroupBoxFrame.BorderSizePixel = 0
             GroupBoxFrame.Size = UDim2.fromScale(1, 0)
             GroupBoxFrame.AutomaticSize = Enum.AutomaticSize.Y
-            GroupBoxFrame.Parent = Info.Side == "Left" and TabSideLeft or TabSideRight
+            GroupBoxFrame.Parent = Info.Embed and Info.Embed.Page or (Info.Side == "Left" and TabSideLeft or TabSideRight)
             GroupBoxFrame.ClipsDescendants = true
 
             local GroupBoxOutline = Instance.new("UIStroke")
@@ -1855,6 +1870,13 @@ function Kortonic:CreateWindow(Info)
             local Open = true
             local FrameTween, ContentTween
 
+            if Info.Embed then
+                GroupBoxOutline.Enabled = false
+                GroupBoxCorner.CornerRadius = UDim.new(0, 0)
+                Topbar.Visible = false
+                Content.Position = UDim2.fromOffset(0, 0)
+            end
+
             Content.ClipsDescendants = true
 
             local function GetContentHeight()
@@ -1923,6 +1945,574 @@ function Kortonic:CreateWindow(Info)
                 end
             end
 
+            local function BuildColorPicker(Owner, RightHolder, Table)
+                local ColorPicker = {}
+                local Value = Table.Default or Color3.fromRGB(255, 255, 255)
+                local Hue, Saturation, Brightness = Value:ToHSV()
+                local DraggingArea, DraggingHue = false, false
+                local Connections = {}
+                local PopupUI = nil
+
+                if Table.Name then
+                    local Saved = Kortonic:GetSaved()
+                    local SavedData = Saved and Saved.ColorPickers and Saved.ColorPickers[Table.Name]
+
+                    if type(SavedData) == "table" then
+                        local Ok, Color = pcall(Color3.fromHex, tostring(SavedData.Color))
+
+                        if Ok then
+                            Value = Color
+                            Hue, Saturation, Brightness = Value:ToHSV()
+                        end
+                    end
+                end
+
+                local function Connect(Signal)
+                    table.insert(Connections, Signal)
+                    table.insert(Connection, Signal)
+                    return Signal
+                end
+
+                local function GetRGB()
+                    return math.round(Value.R * 255), math.round(Value.G * 255), math.round(Value.B * 255)
+                end
+
+                local Fill = Instance.new("Frame")
+                Fill.BackgroundColor3 = Value
+                Fill.BorderSizePixel = 0
+                Fill.LayoutOrder = 1
+                Fill.Size = UDim2.fromOffset(18, 18)
+                Fill.ZIndex = 3
+                Fill.Parent = RightHolder
+
+                local FillCorner = Instance.new("UICorner")
+                FillCorner.CornerRadius = UDim.new(0, 4)
+                FillCorner.Parent = Fill
+
+                local FillStroke = Instance.new("UIStroke")
+                FillStroke.Color = Color3.fromRGB(120, 120, 120)
+                FillStroke.Thickness = 1.5
+                FillStroke.Parent = Fill
+
+                local FillButton = Instance.new("TextButton")
+                FillButton.Active = true
+                FillButton.AutoButtonColor = false
+                FillButton.BackgroundTransparency = 1
+                FillButton.Size = UDim2.fromScale(1, 1)
+                FillButton.Text = ""
+                FillButton.ZIndex = 4
+                FillButton.Parent = Fill
+
+                local function Fire(Callback)
+                    local R, G, B = GetRGB()
+
+                    if Callback and Table.Callback then
+                        task.spawn(Table.Callback, tostring(R) .. ", " .. tostring(G) .. ", " .. tostring(B))
+                    end
+
+                    if Table.Name then
+                        Kortonic:QueueSave()
+                    end
+                end
+
+                local function UpdateColor(Callback)
+                    local HSVColor = Color3.fromHSV(Hue, Saturation, Brightness)
+                    local R = math.round(HSVColor.R * 255)
+                    local G = math.round(HSVColor.G * 255)
+                    local B = math.round(HSVColor.B * 255)
+
+                    Value = Color3.fromRGB(R, G, B)
+                    Fill.BackgroundColor3 = Value
+
+                    if PopupUI then
+                        PopupUI.ColorArea.BackgroundColor3 = Color3.fromHSV(Hue, 1, 1)
+                        PopupUI.Selector.Position = UDim2.fromScale(Saturation, 1 - Brightness)
+                        PopupUI.HueSelector.Position = UDim2.fromScale(0.5, Hue)
+
+                        if not PopupUI.HexBox:IsFocused() then
+                            PopupUI.HexBox.Text = string.format("#%02X%02X%02X", R, G, B)
+                        end
+
+                        if not PopupUI.RGBBox:IsFocused() then
+                            PopupUI.RGBBox.Text = string.format("%d, %d, %d", R, G, B)
+                        end
+                    end
+
+                    Fire(Callback)
+                end
+
+                local function UpdateArea(Input)
+                    if not PopupUI then return end
+
+                    local AreaPosition = PopupUI.ColorArea.AbsolutePosition
+                    local AreaSize = PopupUI.ColorArea.AbsoluteSize
+
+                    Saturation = math.clamp((Input.Position.X - AreaPosition.X) / math.max(AreaSize.X, 1), 0, 1)
+                    Brightness = 1 - math.clamp((Input.Position.Y - AreaPosition.Y) / math.max(AreaSize.Y, 1), 0, 1)
+
+                    UpdateColor(true)
+                end
+
+                local function UpdateHue(Input)
+                    if not PopupUI then return end
+
+                    local BarPosition = PopupUI.HueBar.AbsolutePosition
+                    local BarSize = PopupUI.HueBar.AbsoluteSize
+
+                    Hue = math.clamp((Input.Position.Y - BarPosition.Y) / math.max(BarSize.Y, 1), 0, 1)
+
+                    UpdateColor(true)
+                end
+
+                local function Close()
+                    if not PopupUI then return end
+
+                    local Current = PopupUI
+                    PopupUI = nil
+                    Open = false
+                    DraggingArea = false
+                    DraggingHue = false
+
+                    Do.Tween(Current.Scale, { Scale = 0.9 }, 0.25)
+                    Do.Tween(Current.Stroke, { Transparency = 1 }, 0.25)
+                    Do.Tween(Current.Panel, { GroupTransparency = 1 }, 0.25).Completed:Once(function()
+                        Current.Overlay:Destroy()
+                    end)
+                end
+
+                local function OpenPopup()
+                    if PopupUI then return end
+
+                    Open = true
+
+                    local Width, Height = 220, 200
+
+                    local Overlay = Instance.new("TextButton")
+                    Overlay.AutoButtonColor = false
+                    Overlay.BackgroundTransparency = 1
+                    Overlay.BorderSizePixel = 0
+                    Overlay.Size = UDim2.fromScale(1, 1)
+                    Overlay.Text = ""
+                    Overlay.ZIndex = 50
+                    Overlay.Parent = SG
+
+                    local Panel = Instance.new("CanvasGroup")
+                    Panel.Active = true
+                    Panel.AnchorPoint = Vector2.new(0.5, 0.5)
+                    Panel.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+                    Panel.BorderSizePixel = 0
+                    Panel.GroupTransparency = 1
+                    Panel.Size = UDim2.fromOffset(Width, Height)
+                    Panel.Parent = Overlay
+
+                    local PanelScale = Instance.new("UIScale")
+                    PanelScale.Scale = 0.9
+                    PanelScale.Parent = Panel
+
+                    local PanelCorner = Instance.new("UICorner")
+                    PanelCorner.CornerRadius = UDim.new(0, 4)
+                    PanelCorner.Parent = Panel
+
+                    local PanelStroke = Instance.new("UIStroke")
+                    PanelStroke.Color = Color3.fromRGB(120, 120, 120)
+                    PanelStroke.Transparency = 1
+                    PanelStroke.Parent = Panel
+
+                    local PanelPadding = Instance.new("UIPadding")
+                    PanelPadding.PaddingTop = UDim.new(0, 10)
+                    PanelPadding.PaddingBottom = UDim.new(0, 10)
+                    PanelPadding.PaddingLeft = UDim.new(0, 10)
+                    PanelPadding.PaddingRight = UDim.new(0, 10)
+                    PanelPadding.Parent = Panel
+
+                    local ColorArea = Instance.new("Frame")
+                    ColorArea.Active = true
+                    ColorArea.BackgroundColor3 = Color3.fromHSV(Hue, 1, 1)
+                    ColorArea.BorderSizePixel = 0
+                    ColorArea.Size = UDim2.fromOffset(170, 100)
+                    ColorArea.ZIndex = 51
+                    ColorArea.Parent = Panel
+
+                    local AreaCorner = Instance.new("UICorner")
+                    AreaCorner.CornerRadius = UDim.new(0, 3)
+                    AreaCorner.Parent = ColorArea
+
+                    local WhiteOverlay = Instance.new("Frame")
+                    WhiteOverlay.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                    WhiteOverlay.BorderSizePixel = 0
+                    WhiteOverlay.Size = UDim2.fromScale(1, 1)
+                    WhiteOverlay.ZIndex = 52
+                    WhiteOverlay.Parent = ColorArea
+
+                    local WhiteCorner = Instance.new("UICorner")
+                    WhiteCorner.CornerRadius = UDim.new(0, 3)
+                    WhiteCorner.Parent = WhiteOverlay
+
+                    local WhiteGradient = Instance.new("UIGradient")
+                    WhiteGradient.Rotation = 0
+                    WhiteGradient.Transparency = NumberSequence.new({
+                        NumberSequenceKeypoint.new(0, 0),
+                        NumberSequenceKeypoint.new(1, 1)
+                    })
+                    WhiteGradient.Parent = WhiteOverlay
+
+                    local BlackOverlay = Instance.new("Frame")
+                    BlackOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                    BlackOverlay.BorderSizePixel = 0
+                    BlackOverlay.Size = UDim2.fromScale(1, 1)
+                    BlackOverlay.ZIndex = 53
+                    BlackOverlay.Parent = ColorArea
+
+                    local BlackCorner = Instance.new("UICorner")
+                    BlackCorner.CornerRadius = UDim.new(0, 3)
+                    BlackCorner.Parent = BlackOverlay
+
+                    local BlackGradient = Instance.new("UIGradient")
+                    BlackGradient.Rotation = 90
+                    BlackGradient.Transparency = NumberSequence.new({
+                        NumberSequenceKeypoint.new(0, 1),
+                        NumberSequenceKeypoint.new(1, 0)
+                    })
+                    BlackGradient.Parent = BlackOverlay
+
+                    local Selector = Instance.new("Frame")
+                    Selector.AnchorPoint = Vector2.new(0.5, 0.5)
+                    Selector.BackgroundTransparency = 1
+                    Selector.BorderSizePixel = 0
+                    Selector.Position = UDim2.fromScale(Saturation, 1 - Brightness)
+                    Selector.Size = UDim2.fromOffset(10, 10)
+                    Selector.ZIndex = 54
+                    Selector.Parent = ColorArea
+
+                    local SelectorCorner = Instance.new("UICorner")
+                    SelectorCorner.CornerRadius = UDim.new(1, 0)
+                    SelectorCorner.Parent = Selector
+
+                    local SelectorStroke = Instance.new("UIStroke")
+                    SelectorStroke.Color = Color3.fromRGB(255, 255, 255)
+                    SelectorStroke.Thickness = 2
+                    SelectorStroke.Parent = Selector
+
+                    local HueBar = Instance.new("Frame")
+                    HueBar.Active = true
+                    HueBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                    HueBar.BorderSizePixel = 0
+                    HueBar.Position = UDim2.fromOffset(180, 0)
+                    HueBar.Size = UDim2.fromOffset(16, 100)
+                    HueBar.ZIndex = 51
+                    HueBar.Parent = Panel
+
+                    local HueBarCorner = Instance.new("UICorner")
+                    HueBarCorner.CornerRadius = UDim.new(0, 3)
+                    HueBarCorner.Parent = HueBar
+
+                    local HueKeys = {}
+
+                    for Index = 0, 6 do
+                        table.insert(HueKeys, ColorSequenceKeypoint.new(Index / 6, Color3.fromHSV(Index / 6, 1, 1)))
+                    end
+
+                    local HueGradient = Instance.new("UIGradient")
+                    HueGradient.Rotation = 90
+                    HueGradient.Color = ColorSequence.new(HueKeys)
+                    HueGradient.Parent = HueBar
+
+                    local HueSelector = Instance.new("Frame")
+                    HueSelector.AnchorPoint = Vector2.new(0.5, 0.5)
+                    HueSelector.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                    HueSelector.BorderSizePixel = 0
+                    HueSelector.Position = UDim2.fromScale(0.5, Hue)
+                    HueSelector.Size = UDim2.fromOffset(22, 3)
+                    HueSelector.ZIndex = 54
+                    HueSelector.Parent = HueBar
+
+                    local HueSelectorCorner = Instance.new("UICorner")
+                    HueSelectorCorner.CornerRadius = UDim.new(0, 2)
+                    HueSelectorCorner.Parent = HueSelector
+
+                    local HueSelectorStroke = Instance.new("UIStroke")
+                    HueSelectorStroke.Color = Color3.fromRGB(35, 35, 35)
+                    HueSelectorStroke.Parent = HueSelector
+
+                    local Divider = Instance.new("Frame")
+                    Divider.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
+                    Divider.BorderSizePixel = 0
+                    Divider.Position = UDim2.fromOffset(0, 110)
+                    Divider.Size = UDim2.new(1, 0, 0, 1)
+                    Divider.ZIndex = 51
+                    Divider.Parent = Panel
+
+                    local InputHolder = Instance.new("Frame")
+                    InputHolder.BackgroundTransparency = 1
+                    InputHolder.Position = UDim2.fromOffset(0, 120)
+                    InputHolder.Size = UDim2.new(1, 0, 0, 26)
+                    InputHolder.ZIndex = 51
+                    InputHolder.Parent = Panel
+
+                    local InputLayout = Instance.new("UIListLayout")
+                    InputLayout.FillDirection = Enum.FillDirection.Horizontal
+                    InputLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+                    InputLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+                    InputLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                    InputLayout.Padding = UDim.new(0, 8)
+                    InputLayout.Parent = InputHolder
+
+                    local HexBox = Instance.new("TextBox")
+                    HexBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                    HexBox.BorderSizePixel = 0
+                    HexBox.ClearTextOnFocus = false
+                    HexBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+                    HexBox.LayoutOrder = 1
+                    HexBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                    HexBox.PlaceholderText = "#FFFFFF"
+                    HexBox.Size = UDim2.new(0.48, -4, 0, 26)
+                    HexBox.Text = ""
+                    HexBox.TextColor3 = Color3.fromRGB(170, 170, 170)
+                    HexBox.TextSize = 17
+                    HexBox.ZIndex = 52
+                    HexBox.Parent = InputHolder
+
+                    local HexCorner = Instance.new("UICorner")
+                    HexCorner.CornerRadius = UDim.new(0, 4)
+                    HexCorner.Parent = HexBox
+
+                    local RGBBox = Instance.new("TextBox")
+                    RGBBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                    RGBBox.BorderSizePixel = 0
+                    RGBBox.ClearTextOnFocus = false
+                    RGBBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+                    RGBBox.LayoutOrder = 2
+                    RGBBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                    RGBBox.PlaceholderText = "255, 255, 255"
+                    RGBBox.Size = UDim2.new(0.52, -4, 0, 26)
+                    RGBBox.Text = ""
+                    RGBBox.TextColor3 = Color3.fromRGB(170, 170, 170)
+                    RGBBox.TextSize = 17
+                    RGBBox.ZIndex = 52
+                    RGBBox.Parent = InputHolder
+
+                    local RGBCorner = Instance.new("UICorner")
+                    RGBCorner.CornerRadius = UDim.new(0, 4)
+                    RGBCorner.Parent = RGBBox
+
+                    local MenuText = Instance.new("TextLabel")
+                    MenuText.AnchorPoint = Vector2.new(0, 1)
+                    MenuText.BackgroundTransparency = 1
+                    MenuText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
+                    MenuText.Position = UDim2.fromScale(0, 1)
+                    MenuText.Size = UDim2.new(1, 0, 0, 25)
+                    MenuText.Text = Table.Text or "Color Picker!"
+                    MenuText.TextColor3 = Color3.fromRGB(170, 170, 170)
+                    MenuText.TextSize = 17
+                    MenuText.RichText = true
+                    MenuText.TextXAlignment = Enum.TextXAlignment.Center
+                    MenuText.TextYAlignment = Enum.TextYAlignment.Center
+                    MenuText.ZIndex = 51
+                    MenuText.Parent = Panel
+
+                    local Screen = SG.AbsoluteSize
+                    local Origin = Overlay.AbsolutePosition
+                    local PX = Fill.AbsolutePosition.X + Fill.AbsoluteSize.X - Width - Origin.X
+                    local PY = Fill.AbsolutePosition.Y + Fill.AbsoluteSize.Y + 4 - Origin.Y
+
+                    if PY + Height > Screen.Y - 4 then
+                        PY = Fill.AbsolutePosition.Y - Height - 4 - Origin.Y
+                    end
+
+                    PX = math.clamp(PX, 4, math.max(Screen.X - Width - 4, 4))
+                    PY = math.max(PY, 4)
+
+                    Panel.Position = UDim2.fromOffset(PX + Width / 2, PY + Height / 2)
+
+                    PopupUI = {
+                        Overlay = Overlay,
+                        Panel = Panel,
+                        Scale = PanelScale,
+                        Stroke = PanelStroke,
+                        ColorArea = ColorArea,
+                        Selector = Selector,
+                        HueBar = HueBar,
+                        HueSelector = HueSelector,
+                        HexBox = HexBox,
+                        RGBBox = RGBBox,
+                    }
+
+                    local PopupConnections = {}
+
+                    table.insert(PopupConnections, ColorArea.InputBegan:Connect(function(Input)
+                        if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                            DraggingArea = true
+                            UpdateArea(Input)
+                        end
+                    end))
+
+                    table.insert(PopupConnections, HueBar.InputBegan:Connect(function(Input)
+                        if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                            DraggingHue = true
+                            UpdateHue(Input)
+                        end
+                    end))
+
+                    table.insert(PopupConnections, HexBox.Focused:Connect(function()
+                        Do.Tween(HexBox, { TextColor3 = Color3.fromRGB(255, 255, 255) }, 0.3)
+                    end))
+
+                    table.insert(PopupConnections, HexBox.FocusLost:Connect(function()
+                        Do.Tween(HexBox, { TextColor3 = Color3.fromRGB(170, 170, 170) }, 0.3)
+
+                        local Hex = (HexBox.Text:gsub("[^%x]", ""))
+
+                        if #Hex == 6 then
+                            local R = tonumber(Hex:sub(1, 2), 16)
+                            local G = tonumber(Hex:sub(3, 4), 16)
+                            local B = tonumber(Hex:sub(5, 6), 16)
+
+                            Value = Color3.fromRGB(R, G, B)
+                            Hue, Saturation, Brightness = Value:ToHSV()
+                            UpdateColor(true)
+                        else
+                            UpdateColor(false)
+                        end
+                    end))
+
+                    table.insert(PopupConnections, RGBBox.Focused:Connect(function()
+                        Do.Tween(RGBBox, { TextColor3 = Color3.fromRGB(255, 255, 255) }, 0.3)
+                    end))
+
+                    table.insert(PopupConnections, RGBBox.FocusLost:Connect(function()
+                        Do.Tween(RGBBox, { TextColor3 = Color3.fromRGB(170, 170, 170) }, 0.3)
+
+                        local R, G, B = RGBBox.Text:match("^%s*(%d%d?%d?)%s*,%s*(%d%d?%d?)%s*,%s*(%d%d?%d?)%s*$")
+
+                        if R and G and B then
+                            R, G, B = tonumber(R), tonumber(G), tonumber(B)
+
+                            if R <= 255 and G <= 255 and B <= 255 then
+                                Value = Color3.fromRGB(R, G, B)
+                                Hue, Saturation, Brightness = Value:ToHSV()
+                                UpdateColor(true)
+                                return
+                            end
+                        end
+
+                        UpdateColor(false)
+                    end))
+
+                    table.insert(PopupConnections, Overlay.Activated:Connect(Close))
+                    table.insert(PopupConnections, Overlay.MouseButton2Click:Connect(Close))
+
+                    for _, PopupConnection in ipairs(PopupConnections) do
+                        table.insert(Connection, PopupConnection)
+                    end
+
+                    UpdateColor(false)
+
+                    Do.Tween(PanelScale, { Scale = 1 }, 0.35)
+                    Do.Tween(PanelStroke, { Transparency = 0 }, 0.3)
+                    Do.Tween(Panel, { GroupTransparency = 0 }, 0.25)
+                end
+
+                Connect(FillButton.Activated:Connect(function()
+                    if PopupUI then
+                        Close()
+                    else
+                        OpenPopup()
+                    end
+                end))
+
+                Connect(InputService.InputChanged:Connect(function(Input)
+                    if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
+                        if DraggingArea then
+                            UpdateArea(Input)
+                        elseif DraggingHue then
+                            UpdateHue(Input)
+                        end
+                    end
+                end))
+
+                Connect(InputService.InputEnded:Connect(function(Input)
+                    if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                        DraggingArea = false
+                        DraggingHue = false
+                    end
+                end))
+
+                Connect(WindowFrame:GetPropertyChangedSignal("Visible"):Connect(function()
+                    if not WindowFrame.Visible then
+                        Close()
+                    end
+                end))
+
+                function ColorPicker:SetValue(R, G, B)
+                    if typeof(R) == "Color3" then
+                        Value = R
+                    elseif typeof(R) == "number" and typeof(G) == "number" and typeof(B) == "number" then
+                        Value = Color3.fromRGB(
+                            math.clamp(math.round(R), 0, 255),
+                            math.clamp(math.round(G), 0, 255),
+                            math.clamp(math.round(B), 0, 255)
+                        )
+                    else
+                        return
+                    end
+
+                    Hue, Saturation, Brightness = Value:ToHSV()
+                    UpdateColor(true)
+                end
+
+                function ColorPicker:GetValue()
+                    return Value
+                end
+
+                function ColorPicker:SetText(v)
+                    Table.Text = tostring(v)
+
+                    if PopupUI then
+                        for _, Child in ipairs(PopupUI.Panel:GetChildren()) do
+                            if Child:IsA("TextLabel") then
+                                Child.Text = Table.Text
+                            end
+                        end
+                    end
+                end
+
+                function ColorPicker:SetVisible(v)
+                    Fill.Visible = v == true
+
+                    if not v then
+                        Close()
+                    end
+                end
+
+                function ColorPicker:Destroy()
+                    Close()
+
+                    for _, Item in ipairs(Connections) do
+                        Item:Disconnect()
+                    end
+
+                    if Table.Name then
+                        Kortonic.ColorPickers[Table.Name] = nil
+                    end
+
+                    Fill:Destroy()
+                end
+
+                if Table.Name then
+                    Kortonic.ColorPickers = Kortonic.ColorPickers or {}
+                    Kortonic.ColorPickers[Table.Name] = ColorPicker
+                end
+
+                UpdateColor(false)
+
+                if Table.Callback then
+                    local R, G, B = GetRGB()
+                    Table.Callback(tostring(R) .. ", " .. tostring(G) .. ", " .. tostring(B))
+                end
+
+                return ColorPicker
+            end
+
             function GroupBox:AddToggle(Name, Info)
                 if type(Name) == "table" then
                     Info = Name
@@ -1932,6 +2522,21 @@ function Kortonic:CreateWindow(Info)
                 Info = Info or {}
 
                 local Toggle = {}
+
+                function Toggle:AddColorPicker(Name, Table)
+                    if type(Name) == "table" then
+                        Table = Name
+                        Name = nil
+                    end
+
+                    Table = table.clone(Table or {})
+
+                    if Name then
+                        Table.Name = Name
+                    end
+
+                    return BuildColorPicker(Toggle, Toggle.Right, Table)
+                end
 
                 local State = Info.Default == true
 
@@ -2046,6 +2651,33 @@ function Kortonic:CreateWindow(Info)
                 ToggleBTN.Text = ""
                 ToggleBTN.ZIndex = 2
                 ToggleBTN.Parent = ToggleFrame
+
+                local Right = Instance.new("Frame")
+                Right.AnchorPoint = Vector2.new(1, 0.5)
+                Right.AutomaticSize = Enum.AutomaticSize.X
+                Right.BackgroundTransparency = 1
+                Right.BorderSizePixel = 0
+                Right.Position = UDim2.fromScale(1, 0.5)
+                Right.Size = UDim2.fromOffset(0, 20)
+                Right.ZIndex = 3
+                Right.Parent = ToggleFrame
+
+                local RightLayout = Instance.new("UIListLayout")
+                RightLayout.FillDirection = Enum.FillDirection.Horizontal
+                RightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+                RightLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+                RightLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                RightLayout.Padding = UDim.new(0, 4)
+                RightLayout.Parent = Right
+
+                Toggle.Right = Right
+
+                local function LayoutText()
+                    local Width = Right.AbsoluteSize.X
+                    ToggleText.Size = UDim2.new(1, -(TextLeft + Width + (Width > 0 and 8 or 0)), 0, 18)
+                end
+
+                table.insert(Connection, Right:GetPropertyChangedSignal("AbsoluteSize"):Connect(LayoutText))
 
                 local function Render()
                     Do.Tween(Check, {
@@ -2176,14 +2808,13 @@ function Kortonic:CreateWindow(Info)
 				    Keybind.Mode = Mode
 				
 				    local KeyFrame = Instance.new("Frame")
-				    KeyFrame.AnchorPoint = Vector2.new(1, 0.5)
-				    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
-				    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-				    KeyFrame.BorderSizePixel = 0
-				    KeyFrame.Position = UDim2.fromScale(1, 0.5)
-				    KeyFrame.Size = UDim2.fromOffset(0, 20)
-				    KeyFrame.ZIndex = 3
-				    KeyFrame.Parent = ToggleFrame
+                    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
+                    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                    KeyFrame.BorderSizePixel = 0
+                    KeyFrame.LayoutOrder = 2
+                    KeyFrame.Size = UDim2.fromOffset(0, 20)
+                    KeyFrame.ZIndex = 3
+                    KeyFrame.Parent = Right
 				
 				    local KeyConstraint = Instance.new("UISizeConstraint")
 				    KeyConstraint.MinSize = Vector2.new(20, 20)
@@ -2934,6 +3565,33 @@ function Kortonic:CreateWindow(Info)
 			    LabelText.TextXAlignment = Alignments[Data.Position] or Enum.TextXAlignment.Left
 			    LabelText.TextYAlignment = Enum.TextYAlignment.Center
 			    LabelText.Parent = LabelFrame
+
+                local Right = Instance.new("Frame")
+                Right.AnchorPoint = Vector2.new(1, 0.5)
+                Right.AutomaticSize = Enum.AutomaticSize.X
+                Right.BackgroundTransparency = 1
+                Right.BorderSizePixel = 0
+                Right.Position = UDim2.fromScale(1, 0.5)
+                Right.Size = UDim2.fromOffset(0, 20)
+                Right.ZIndex = 3
+                Right.Parent = LabelFrame
+
+                local RightLayout = Instance.new("UIListLayout")
+                RightLayout.FillDirection = Enum.FillDirection.Horizontal
+                RightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+                RightLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+                RightLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                RightLayout.Padding = UDim.new(0, 4)
+                RightLayout.Parent = Right
+
+                Label.Right = Right
+
+                local function LayoutText()
+                    local Width = Right.AbsoluteSize.X
+                    ToggleText.Size = UDim2.new(1, -(TextLeft + Width + (Width > 0 and 8 or 0)), 0, 18)
+                end
+
+                table.insert(Connection, Right:GetPropertyChangedSignal("AbsoluteSize"):Connect(LayoutText))
 			
 			    local function SetHeight(Height)
 			        CurrentHeight = Height
@@ -2978,6 +3636,15 @@ function Kortonic:CreateWindow(Info)
 			
 			        Refresh()
 			    end
+
+                local function RightChanged()
+                    local Width = Right.AbsoluteSize.X
+                    KeyOffset = Width > 0 and Width + 8 or 0
+                    Refresh()
+                    SetHeight(CurrentHeight)
+                end
+
+                table.insert(Connection, Right:GetPropertyChangedSignal("AbsoluteSize"):Connect(RightChanged))
 			
 			    function Label:SetText(v)
 			        Label.Text = v
@@ -3007,6 +3674,21 @@ function Kortonic:CreateWindow(Info)
 			    if Data.Idx then
 			        Kortonic.Labels[Data.Idx] = Label
 			    end
+
+                function Label:AddColorPicker(Name, Table)
+                    if type(Name) == "table" then
+                        Table = Name
+                        Name = nil
+                    end
+
+                    Table = table.clone(Table or {})
+
+                    if Name then
+                        Table.Name = Name
+                    end
+
+                    return BuildColorPicker(Label, Label.Right, Table)
+                end
 			
 			    function Label:AddKeybind(Name, KInfo)
 				    if Label.Keybind then
@@ -3074,14 +3756,13 @@ function Kortonic:CreateWindow(Info)
 				    Keybind.Mode = Mode
 				
 				    local KeyFrame = Instance.new("Frame")
-				    KeyFrame.AnchorPoint = Vector2.new(1, 0.5)
-				    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
-				    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-				    KeyFrame.BorderSizePixel = 0
-				    KeyFrame.Position = UDim2.fromScale(1, 0.5)
-				    KeyFrame.Size = UDim2.fromOffset(0, 20)
-				    KeyFrame.ZIndex = 3
-				    KeyFrame.Parent = LabelFrame
+                    KeyFrame.AutomaticSize = Enum.AutomaticSize.X
+                    KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                    KeyFrame.BorderSizePixel = 0
+                    KeyFrame.LayoutOrder = 2
+                    KeyFrame.Size = UDim2.fromOffset(0, 20)
+                    KeyFrame.ZIndex = 3
+                    KeyFrame.Parent = Right
 				
 				    local KeyConstraint = Instance.new("UISizeConstraint")
 				    KeyConstraint.MinSize = Vector2.new(20, 20)
@@ -3123,12 +3804,9 @@ function Kortonic:CreateWindow(Info)
 				    KeyPadding.Parent = KeyBtn
 				
 				    local function Layout()
-				        KeyOffset = KeyFrame.AbsoluteSize.X + 8
-				        Refresh()
-				        SetHeight(CurrentHeight)
-				    end
+                        RightChanged()
+                    end
 				
-				    table.insert(Connection, KeyFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(Layout))
 				    Layout()
 				
 				    local function Display()
@@ -5508,8 +6186,9 @@ function Kortonic:CreateWindow(Info)
                                 Text = Text,
                                 Path = ((TabInfo and TabInfo.Text) or "Tab") .. " › " .. (Info.Text or "GroupBox"),
                                 Tab = Tab,
-                                Frame = GroupBoxFrame,
-                                Stroke = GroupBoxOutline,
+                                Frame = Info.Embed and Info.Embed.Frame or GroupBoxFrame,
+                                Stroke = Info.Embed and Info.Embed.Stroke or GroupBoxOutline,
+                                OnJump = Info.Embed and Info.Embed.Select or nil,
                             })
                         end
 
@@ -5519,6 +6198,392 @@ function Kortonic:CreateWindow(Info)
             end
 
             return GroupBox
+        end
+
+        function Tab:AddTabbox(Info)
+            Info = Info or {}
+
+            local Tabbox = {}
+            local Tabs = {}
+            local Selected
+            local Open = Info.Minimized ~= true
+            local Animating = false
+            local PagesTween
+
+            local MaxTabs = 4
+            local OpenRotation, ClosedRotation = 90, 270
+            local Idle = Color3.fromRGB(160, 160, 160)
+            local Active = Color3.fromRGB(255, 255, 255)
+            local Line = Color3.fromRGB(70, 70, 70)
+
+            local TabboxFrame = Instance.new("Frame")
+            TabboxFrame.BackgroundTransparency = 1
+            TabboxFrame.BorderSizePixel = 0
+            TabboxFrame.Size = UDim2.fromScale(1, 0)
+            TabboxFrame.AutomaticSize = Enum.AutomaticSize.Y
+            TabboxFrame.ClipsDescendants = true
+            TabboxFrame.Parent = Info.Side == "Left" and TabSideLeft or TabSideRight
+
+            local TabboxOutline = Instance.new("UIStroke")
+            TabboxOutline.Color = Color3.fromRGB(120, 120, 120)
+            TabboxOutline.Parent = TabboxFrame
+
+            local TabboxCorner = Instance.new("UICorner")
+            TabboxCorner.CornerRadius = UDim.new(0, 4)
+            TabboxCorner.Parent = TabboxFrame
+
+            local TabboxLayout = Instance.new("UIListLayout")
+            TabboxLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            TabboxLayout.Parent = TabboxFrame
+
+            local TabBar = Instance.new("Frame")
+            TabBar.BackgroundTransparency = 1
+            TabBar.BorderSizePixel = 0
+            TabBar.LayoutOrder = 1
+            TabBar.Size = UDim2.new(1, 0, 0, 31)
+            TabBar.Parent = TabboxFrame
+
+            local TabHolder = Instance.new("Frame")
+            TabHolder.BackgroundTransparency = 1
+            TabHolder.BorderSizePixel = 0
+            TabHolder.Size = UDim2.fromScale(1, 1)
+            TabHolder.Parent = TabBar
+
+            local TabHolderLayout = Instance.new("UIListLayout")
+            TabHolderLayout.FillDirection = Enum.FillDirection.Horizontal
+            TabHolderLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            TabHolderLayout.Parent = TabHolder
+
+            local TabBarLine = Instance.new("Frame")
+            TabBarLine.AnchorPoint = Vector2.new(0, 1)
+            TabBarLine.BackgroundColor3 = Line
+            TabBarLine.BorderSizePixel = 0
+            TabBarLine.Position = UDim2.fromScale(0, 1)
+            TabBarLine.Size = UDim2.new(1, 0, 0, 1)
+            TabBarLine.ZIndex = 3
+            TabBarLine.Parent = TabBar
+
+            local Pages = Instance.new("Frame")
+            Pages.BackgroundTransparency = 1
+            Pages.BorderSizePixel = 0
+            Pages.ClipsDescendants = true
+            Pages.LayoutOrder = 2
+            Pages.Size = UDim2.fromScale(1, 0)
+            Pages.AutomaticSize = Enum.AutomaticSize.Y
+            Pages.Parent = TabboxFrame
+
+            local PagesLayout = Instance.new("UIListLayout")
+            PagesLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            PagesLayout.Parent = Pages
+
+            if not Open then
+                Pages.AutomaticSize = Enum.AutomaticSize.None
+                Pages.Size = UDim2.new(1, 0, 0, 0)
+            end
+
+            local Footer = Instance.new("Frame")
+            Footer.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+            Footer.BackgroundTransparency = 1
+            Footer.BorderSizePixel = 0
+            Footer.LayoutOrder = 3
+            Footer.Size = UDim2.new(1, 0, 0, 20)
+            Footer.Parent = TabboxFrame
+
+            local FooterLine = Instance.new("Frame")
+            FooterLine.BackgroundColor3 = Line
+            FooterLine.BorderSizePixel = 0
+            FooterLine.Size = UDim2.new(1, 0, 0, 1)
+            FooterLine.ZIndex = 3
+            FooterLine.Parent = Footer
+
+            local Arrow = Instance.new("ImageLabel")
+            Arrow.AnchorPoint = Vector2.new(0.5, 0.5)
+            Arrow.BackgroundTransparency = 1
+            Arrow.BorderSizePixel = 0
+            Arrow.Position = UDim2.fromScale(0.5, 0.5)
+            Arrow.Size = UDim2.fromOffset(20, 20)
+            Arrow.Image = "rbxassetid://10709791437"
+            Arrow.Rotation = Open and OpenRotation or ClosedRotation
+            Arrow.Parent = Footer
+
+            local FooterBTN = Instance.new("TextButton")
+            FooterBTN.BackgroundTransparency = 1
+            FooterBTN.BorderSizePixel = 0
+            FooterBTN.Size = UDim2.fromScale(1, 1)
+            FooterBTN.Text = ""
+            FooterBTN.ZIndex = 5
+            FooterBTN.Parent = Footer
+
+            Do.HoverFill(Footer, Color3.fromRGB(150, 150, 150), 0.9)
+
+            local function SetOpen(State)
+                State = State == true
+                if Open == State then return end
+                Open = State
+
+                Do.Tween(Arrow, { Rotation = Open and OpenRotation or ClosedRotation }, 0.3)
+
+                local StartY = Pages.AbsoluteSize.Y
+                Pages.AutomaticSize = Enum.AutomaticSize.None
+                Pages.Size = UDim2.new(1, 0, 0, StartY)
+
+                local Target = (Open and Selected) and Selected.Page.AbsoluteSize.Y or 0
+
+                Animating = true
+                PagesTween = Do.Tween(Pages, { Size = UDim2.new(1, 0, 0, Target) }, 0.55)
+
+                PagesTween.Completed:Once(function(PlaybackState)
+                    if PlaybackState ~= Enum.PlaybackState.Completed or Open ~= State then return end
+
+                    Animating = false
+
+                    if Open then
+                        Pages.AutomaticSize = Enum.AutomaticSize.Y
+                        Pages.Size = UDim2.fromScale(1, 0)
+                    end
+                end)
+            end
+
+            table.insert(Connection, FooterBTN.Activated:Connect(function()
+                SetOpen(not Open)
+            end))
+
+            local function Relayout()
+                local Shown = {}
+
+                for _, T in ipairs(Tabs) do
+                    if T.Button.Visible then
+                        table.insert(Shown, T)
+                    end
+                end
+
+                for _, T in ipairs(Shown) do
+                    T.Button.Size = UDim2.new(1 / #Shown, 0, 1, 0)
+                end
+            end
+
+            local function Paint(T, State)
+                local Color = State and Active or Idle
+
+                Do.Tween(T.Button, { BackgroundTransparency = State and 0.8 or 1 }, 0.25)
+                Do.Tween(T.Label, { TextColor3 = Color }, 0.25)
+
+                if T.Icon then
+                    Do.Tween(T.Icon, { ImageColor3 = Color }, 0.25)
+                end
+
+                Do.Tween(T.Underline, { Size = State and UDim2.new(1, 0, 0, 2) or UDim2.new(0, 0, 0, 2) }, 0.3)
+            end
+
+            local function SelectTab(T)
+                if Selected == T then return end
+
+                if Animating and Open then
+                    if PagesTween then PagesTween:Cancel() end
+                    Animating = false
+                    Pages.AutomaticSize = Enum.AutomaticSize.Y
+                    Pages.Size = UDim2.fromScale(1, 0)
+                end
+
+                if Selected then
+                    Selected.Page.Visible = false
+                    Paint(Selected, false)
+                end
+
+                Selected = T
+                T.Page.Visible = true
+                Paint(T, true)
+            end
+
+            local function Activate(T)
+                SelectTab(T)
+
+                if not Open then
+                    task.spawn(function()
+                        Rs.Heartbeat:Wait()
+                        SetOpen(true)
+                    end)
+                end
+            end
+
+            function Tabbox:AddTab(TabInfo)
+                if #Tabs >= MaxTabs then
+                    error("Tabbox supports a maximum of " .. MaxTabs .. " tabs", 2)
+                end
+
+                if type(TabInfo) == "string" then
+                    TabInfo = { Text = TabInfo }
+                end
+
+                TabInfo = TabInfo or {}
+
+                local Index = #Tabs + 1
+                local Name = TabInfo.Text or ("Tab " .. Index)
+                local T = { Icon = nil :: any }
+
+                local Page = Instance.new("Frame")
+                Page.BackgroundTransparency = 1
+                Page.BorderSizePixel = 0
+                Page.LayoutOrder = Index
+                Page.Size = UDim2.fromScale(1, 0)
+                Page.AutomaticSize = Enum.AutomaticSize.Y
+                Page.Visible = false
+                Page.Parent = Pages
+
+                local Button = Instance.new("TextButton")
+                Button.AutoButtonColor = false
+                Button.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+                Button.BackgroundTransparency = 1
+                Button.BorderSizePixel = 0
+                Button.LayoutOrder = Index
+                Button.Size = UDim2.fromScale(1, 1)
+                Button.Text = ""
+                Button.Parent = TabHolder
+
+                local Underline = Instance.new("Frame")
+                Underline.AnchorPoint = Vector2.new(0.5, 1)
+                Underline.BackgroundColor3 = Accent
+                Underline.BorderSizePixel = 0
+                Underline.Position = UDim2.fromScale(0.5, 1)
+                Underline.Size = UDim2.new(0, 0, 0, 2)
+                Underline.ZIndex = 4
+                Underline.Parent = Button
+
+                local Holder = Instance.new("Frame")
+                Holder.AnchorPoint = Vector2.new(0.5, 0.5)
+                Holder.AutomaticSize = Enum.AutomaticSize.X
+                Holder.BackgroundTransparency = 1
+                Holder.BorderSizePixel = 0
+                Holder.Position = UDim2.fromScale(0.5, 0.5)
+                Holder.Size = UDim2.fromScale(0, 1)
+                Holder.Parent = Button
+
+                local HolderLayout = Instance.new("UIListLayout")
+                HolderLayout.FillDirection = Enum.FillDirection.Horizontal
+                HolderLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+                HolderLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+                HolderLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                HolderLayout.Padding = UDim.new(0, 6)
+                HolderLayout.Parent = Holder
+
+                local Label = Instance.new("TextLabel")
+                Label.AnchorPoint = Vector2.new(0.5, 0.5)
+                Label.BackgroundTransparency = 1
+                Label.BorderSizePixel = 0
+                Label.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+                Label.Position = UDim2.new(0.5, 0, 0.5, -1.5)
+                Label.RichText = true
+                Label.Size = UDim2.new(1, -16, 0, 20)
+                Label.Text = Name
+                Label.TextColor3 = Idle
+                Label.TextSize = 18
+                Label.TextTruncate = Enum.TextTruncate.AtEnd
+                Label.TextXAlignment = Enum.TextXAlignment.Center
+                Label.Parent = Button
+
+                T.Page, T.Button, T.Underline, T.Label = Page, Button, Underline, Label
+
+                local function Constrain()
+                    local Reserve = T.Icon and 34 or 8
+                    Label.Size = UDim2.new(1, -(Reserve * 2), 0, 20)
+                end
+
+                local function SetIcon(v)
+                    if v == nil or v == "" then
+                        if T.Icon then
+                            T.Icon:Destroy()
+                            T.Icon = nil
+                        end
+
+                        Constrain()
+                        return
+                    end
+
+                    if not T.Icon then
+                        local Img = Instance.new("ImageLabel")
+                        Img.AnchorPoint = Vector2.new(0, 0.5)
+                        Img.BackgroundTransparency = 1
+                        Img.BorderSizePixel = 0
+                        Img.Position = UDim2.new(0, 8, 0.5, 0)
+                        Img.Size = UDim2.fromOffset(20, 20)
+                        Img.ImageColor3 = Selected == T and Active or Idle
+                        Img.Parent = Button
+                        T.Icon = Img
+                    end
+
+                    Do.ApplyIcon(T.Icon, v)
+                    Constrain()
+                end
+
+                SetIcon(TabInfo.Icon)
+
+                table.insert(Tabs, T)
+                Relayout()
+
+                table.insert(Connection, Button.MouseEnter:Connect(function()
+                    if Selected ~= T then
+                        Do.Tween(Button, { BackgroundTransparency = 0.9 }, 0.2)
+                    end
+                end))
+
+                table.insert(Connection, Button.MouseLeave:Connect(function()
+                    if Selected ~= T then
+                        Do.Tween(Button, { BackgroundTransparency = 1 }, 0.2)
+                    end
+                end))
+
+                table.insert(Connection, Button.Activated:Connect(function()
+                    Activate(T)
+                end))
+
+                local Box = Tab:AddGroupBox({
+                    Text = Name,
+                    Embed = {
+                        Page = Page,
+                        Frame = TabboxFrame,
+                        Stroke = TabboxOutline,
+                        Select = function() Activate(T) end,
+                    },
+                })
+
+                function Box:SetText(v)
+                    Label.Text = v
+                end
+
+                function Box:SetIcon(v)
+                    SetIcon(v)
+                end
+
+                function Box:SetVisible(v)
+                    Button.Visible = v == true
+                    Relayout()
+
+                    if not Button.Visible and Selected == T then
+                        for _, Other in ipairs(Tabs) do
+                            if Other.Button.Visible then
+                                SelectTab(Other)
+                                break
+                            end
+                        end
+                    end
+                end
+
+                function Box:Select()
+                    Activate(T)
+                end
+
+                if not Selected then
+                    SelectTab(T)
+                end
+
+                return Box
+            end
+
+            function Tabbox:SetOpen(v) SetOpen(v) end
+            function Tabbox:GetOpen() return Open end
+            function Tabbox:SetVisible(v) TabboxFrame.Visible = v == true end
+
+            return Tabbox
         end
 
         function Tab:SetVisible(v)
