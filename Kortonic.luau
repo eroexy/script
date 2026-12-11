@@ -5226,15 +5226,13 @@ function Kortonic:CreateWindow(Info)
                                 RowImage.Size = UDim2.fromOffset(16, 16)
                                 RowImage.Parent = Row
 
-                                if type(ImageId) == "table" then
-                                    RowImage.Image = ImageId.Image
-                                    RowImage.ImageRectOffset = ImageId.Offset or Vector2.zero
-                                    RowImage.ImageRectSize = ImageId.Size or Vector2.zero
-                                else
-                                    RowImage.ImageRectOffset = Vector2.zero
-                                    RowImage.ImageRectSize = Vector2.zero
-                                    RowImage.Image = ImageId or Thumbs[E.UserId] or ""
-                                end
+                                if ImageId then
+								    Do.ApplyIcon(RowImage, ImageId)
+								else
+								    RowImage.ImageRectOffset = Vector2.zero
+								    RowImage.ImageRectSize = Vector2.zero
+								    RowImage.Image = Thumbs[E.UserId] or ""
+								end
 
                                 TextLeft = 28
 
