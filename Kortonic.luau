@@ -3516,14 +3516,12 @@ function Kortonic:CreateWindow(Info)
 			        local Params = typeof(First) == "table" and First or Second
 			        Data.Text = Params.Text or ""
 			        Data.DoesWrap = Params.DoesWrap or false
-			        Data.Size = Params.Size or 15
 			        Data.Position = Params.Position
 			        Data.Visible = if typeof(Params.Visible) == "boolean" then Params.Visible else true
 			        Data.Idx = typeof(Second) == "table" and First or nil
 			    else
 			        Data.Text = First or ""
 			        Data.DoesWrap = Second or false
-			        Data.Size = 15
 			        Data.Visible = true
 			        Data.Idx = select(3, ...)
 			    end
@@ -3544,7 +3542,7 @@ function Kortonic:CreateWindow(Info)
 			        Right = Enum.TextXAlignment.Right,
 			    }
 			
-			    local FrameHeight = 24
+			    local FrameHeight = 18
 			    local TextLeft = 0
 			    local KeyOffset = 0
 			    local CurrentHeight = FrameHeight
@@ -3570,7 +3568,7 @@ function Kortonic:CreateWindow(Info)
 			    LabelText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
 			    LabelText.Text = Label.Text
 			    LabelText.TextColor3 = Color3.fromRGB(255, 255, 255)
-			    LabelText.TextSize = Data.Size
+			    LabelText.TextSize = 15
 			    LabelText.RichText = true
 			    LabelText.TextWrapped = Label.DoesWrap
 			    LabelText.TextXAlignment = Alignments[Data.Position] or Enum.TextXAlignment.Left
