@@ -155,8 +155,11 @@ CreateGrabLine.OnClientEvent:Connect(function(Player, TargetPart, TargetOffset)
     GrabParts.DragPart.WeldConstraint.Part1 = Head
     GrabParts.DragPart.Position = Head.CFrame.LookVector * 10 + Head.Position
 
+    local RightArm = Player.Character:FindFirstChild("Right Arm")
+    if not RightArm then return end
+
     GrabParts.BeamPart.GrabBeam.Attachment0 =
-        Player.Character:FindFirstChild("Right Arm"):FindFirstChild("RightGripAttachment")
+        RightArm:FindFirstChild("RightGripAttachment")
 
     GrabParts.BeamPart.Position = GrabPosition
 
