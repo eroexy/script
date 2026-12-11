@@ -687,7 +687,7 @@ function Kortonic:CreateWindow(Info)
     Topbar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
     Topbar.BackgroundTransparency = 1
     Topbar.BorderSizePixel = 0
-    Topbar.Size = UDim2.new(1, 0, 0, 40)
+    Topbar.Size = UDim2.new(1, 0, 0, 50)
     Topbar.Parent = WindowFrame
 
     Do.Drag(WindowFrame, Topbar, false)
@@ -701,7 +701,7 @@ function Kortonic:CreateWindow(Info)
     local TopbarLine = Instance.new("Frame")
     TopbarLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     TopbarLine.BorderSizePixel = 0
-    TopbarLine.Position = UDim2.fromOffset(0, 40)
+    TopbarLine.Position = UDim2.fromOffset(0, 50)
     TopbarLine.Size = UDim2.new(1, 0, 0, 1)
     TopbarLine.ZIndex = 2
     TopbarLine.Parent = WindowFrame
@@ -709,7 +709,7 @@ function Kortonic:CreateWindow(Info)
     local TopbarAccent = Instance.new("Frame")
     TopbarAccent.BackgroundColor3 = Accent
     TopbarAccent.BorderSizePixel = 0
-    TopbarAccent.Position = UDim2.fromOffset(0, 40)
+    TopbarAccent.Position = UDim2.fromOffset(0, 50)
     TopbarAccent.Size = UDim2.new(1, 0, 0, 1)
     TopbarAccent.ZIndex = 3
     TopbarAccent.Parent = WindowFrame
@@ -717,7 +717,9 @@ function Kortonic:CreateWindow(Info)
     local TopbarAccentFade = Instance.new("UIGradient")
     TopbarAccentFade.Transparency = NumberSequence.new({
         NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.15, 0),
         NumberSequenceKeypoint.new(0.5, 0),
+        NumberSequenceKeypoint.new(0.85, 0),
         NumberSequenceKeypoint.new(1, 1),
     })
     TopbarAccentFade.Parent = TopbarAccent
@@ -776,7 +778,7 @@ function Kortonic:CreateWindow(Info)
     HeaderDivider.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     HeaderDivider.BorderSizePixel = 0
     HeaderDivider.LayoutOrder = 2
-    HeaderDivider.Size = UDim2.fromOffset(1, 41)
+    HeaderDivider.Size = UDim2.fromOffset(1, 51)
     HeaderDivider.Visible = hubIcon ~= nil
     HeaderDivider.Parent = Content1
 
@@ -1211,8 +1213,8 @@ function Kortonic:CreateWindow(Info)
     local LeftContent = Instance.new("Frame")
     LeftContent.BackgroundTransparency = 1
     LeftContent.BorderSizePixel = 0
-    LeftContent.Position = UDim2.fromOffset(0, 41)
-    LeftContent.Size = UDim2.new(0, SidebarWidth, 1, -56)
+    LeftContent.Position = UDim2.fromOffset(0, 51)
+    LeftContent.Size = UDim2.new(0, SidebarWidth, 1, -66)
     LeftContent.Parent = WindowFrame
 
     local LeftContentLayout = Instance.new("UIListLayout")
@@ -1610,8 +1612,8 @@ function Kortonic:CreateWindow(Info)
     local RightContent = Instance.new("Frame")
     RightContent.BackgroundTransparency = 1
     RightContent.BorderSizePixel = 0
-    RightContent.Position = UDim2.fromOffset(SidebarWidth + 1, 41)
-    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -61)
+    RightContent.Position = UDim2.fromOffset(SidebarWidth + 1, 51)
+    RightContent.Size = UDim2.new(1, -(SidebarWidth + 1), 1, -71)
     RightContent.Parent = WindowFrame
 
     local SelectedTab = nil
