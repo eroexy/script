@@ -6104,7 +6104,7 @@ function Kortonic:CreateWindow(Info)
                 local DividerFrame = Instance.new("Frame")
                 DividerFrame.BackgroundTransparency = 1
                 DividerFrame.BorderSizePixel = 0
-                DividerFrame.Size = UDim2.new(1, 0, 0, Label ~= "" and 16 or 8)
+                DividerFrame.Size = UDim2.new(1, 0, 0, 10)
                 DividerFrame.Parent = Content
 
                 local SideLeft = Instance.new("Frame")
@@ -6135,7 +6135,7 @@ function Kortonic:CreateWindow(Info)
                 Text.Size = UDim2.new(0, 0, 1, 0)
                 Text.Text = Label
                 Text.TextColor3 = Color3.fromRGB(255, 255, 255)
-                Text.TextSize = 14
+                Text.TextSize = 12
                 Text.TextTransparency = 0.3
                 Text.TextXAlignment = Enum.TextXAlignment.Center
                 Text.TextYAlignment = Enum.TextYAlignment.Center
