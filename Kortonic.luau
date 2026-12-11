@@ -30,10 +30,17 @@ Kortonic.ColorPickers = {}
 
 local Accent = Color3.fromRGB(36, 96, 200)
 
-local OnlineFetchIcons, OnlineIcons
-OnlineFetchIcons, OnlineIcons = pcall(function()
-	return loadstring(game:HttpGet("https://raw.githubusercontent.com/notpoiu/lucide-roblox-direct/refs/heads/main/source.lua"))()
+local OnlineFetchIcons, OnlineIcons = pcall(function()
+    return loadstring(game:HttpGet("https://raw.githubusercontent.com/notpoiu/Molto/refs/heads/main/source.lua"))()
 end)
+
+if OnlineFetchIcons and OnlineIcons then
+    OnlineIcons.SetProvider("lucide")
+else
+    OnlineFetchIcons, OnlineIcons = pcall(function()
+        return loadstring(game:HttpGet("https://raw.githubusercontent.com/notpoiu/lucide-roblox-direct/refs/heads/main/source.lua"))()
+    end)
+end
 
 local Active = {}
 Do.Tween = function(instance, properties, duration)
