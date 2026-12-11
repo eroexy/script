@@ -6494,7 +6494,7 @@ function Kortonic:CreateWindow(Info)
                 Label.Size = UDim2.new(1, -16, 0, 20)
                 Label.Text = Name
                 Label.TextColor3 = Idle
-                Label.TextSize = 18
+                Label.TextSize = 15
                 Label.TextTruncate = Enum.TextTruncate.AtEnd
                 Label.TextXAlignment = Enum.TextXAlignment.Center
                 Label.Parent = Button
