@@ -36,10 +36,6 @@ end)
 
 if OnlineFetchIcons and OnlineIcons then
     OnlineIcons.SetProvider("lucide")
-else
-    OnlineFetchIcons, OnlineIcons = pcall(function()
-        return loadstring(game:HttpGet("https://raw.githubusercontent.com/notpoiu/lucide-roblox-direct/refs/heads/main/source.lua"))()
-    end)
 end
 
 local Active = {}
