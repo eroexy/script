@@ -400,7 +400,7 @@ function Kortonic:CreateWindow(Info)
         PanelCorner.Parent = Panel
 
         local PanelStroke = Instance.new("UIStroke")
-        PanelStroke.Color = Color3.fromRGB(120, 120, 120)
+        PanelStroke.Color = Color3.fromRGB(50, 50, 50)
         PanelStroke.Transparency = 1
         PanelStroke.Parent = Panel
 
@@ -448,7 +448,7 @@ function Kortonic:CreateWindow(Info)
         DescriptionLabel.Parent = Panel
 
         local DividerLine = Instance.new("Frame")
-        DividerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        DividerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
         DividerLine.BorderSizePixel = 0
         DividerLine.LayoutOrder = 3
         DividerLine.Size = UDim2.new(1, 0, 0, 1)
@@ -533,7 +533,7 @@ function Kortonic:CreateWindow(Info)
 
             local BtnStroke = Instance.new("UIStroke")
             BtnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-            BtnStroke.Color = Color3.fromRGB(120, 120, 120)
+            BtnStroke.Color = Color3.fromRGB(50, 50, 50)
             BtnStroke.Parent = Btn
 
             table.insert(Conns, Btn.MouseEnter:Connect(function()
@@ -596,7 +596,7 @@ function Kortonic:CreateWindow(Info)
     WindowFrame.Active = true
 
     local FooterDividerLine = Instance.new("Frame")
-    FooterDividerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    FooterDividerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     FooterDividerLine.BorderSizePixel = 0
     FooterDividerLine.AnchorPoint = Vector2.new(0.5, 0.5)
     FooterDividerLine.Position = UDim2.new(0.5, 0, 1, -19)
@@ -675,7 +675,7 @@ function Kortonic:CreateWindow(Info)
     WindowCorner.Parent = WindowFrame
 
     local WindowOutline = Instance.new("UIStroke")
-    WindowOutline.Color = Color3.fromRGB(120, 120, 120)
+    WindowOutline.Color = Color3.fromRGB(50, 50, 50)
     WindowOutline.Parent = WindowFrame
 
     local SearchEnabled = Info.Search == true
@@ -685,7 +685,7 @@ function Kortonic:CreateWindow(Info)
 
     local Topbar = Instance.new("Frame")
     Topbar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-    Topbar.BackgroundTransparency = 0.45
+    Topbar.BackgroundTransparency = 1
     Topbar.BorderSizePixel = 0
     Topbar.Size = UDim2.new(1, 0, 0, 40)
     Topbar.Parent = WindowFrame
@@ -699,7 +699,7 @@ function Kortonic:CreateWindow(Info)
     TopbarCorner.Parent = Topbar
 
     local TopbarLine = Instance.new("Frame")
-    TopbarLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    TopbarLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     TopbarLine.BorderSizePixel = 0
     TopbarLine.Position = UDim2.fromOffset(0, 40)
     TopbarLine.Size = UDim2.new(1, 0, 0, 1)
@@ -723,7 +723,7 @@ function Kortonic:CreateWindow(Info)
     TopbarAccentFade.Parent = TopbarAccent
 
     local SidebarDivider = Instance.new("Frame")
-    SidebarDivider.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    SidebarDivider.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     SidebarDivider.BorderSizePixel = 0
     SidebarDivider.Position = UDim2.fromOffset(SidebarWidth, 40)
     SidebarDivider.Size = UDim2.new(0, 1, 1, -60)
@@ -773,7 +773,7 @@ function Kortonic:CreateWindow(Info)
     local WindowTitle = Info.Title
 
     local HeaderDivider = Instance.new("Frame")
-    HeaderDivider.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    HeaderDivider.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     HeaderDivider.BorderSizePixel = 0
     HeaderDivider.LayoutOrder = 2
     HeaderDivider.Size = UDim2.fromOffset(1, 41)
@@ -852,7 +852,7 @@ function Kortonic:CreateWindow(Info)
         SearchCorner.Parent = SearchFrame
 
         local SearchStroke = Instance.new("UIStroke")
-        SearchStroke.Color = Color3.fromRGB(120, 120, 120)
+        SearchStroke.Color = Color3.fromRGB(50, 50, 50)
         SearchStroke.Parent = SearchFrame
 
         local SearchIcon = Instance.new("ImageLabel")
@@ -871,7 +871,7 @@ function Kortonic:CreateWindow(Info)
         SearchBox.BorderSizePixel = 0
         SearchBox.ClearTextOnFocus = false
         SearchBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-        SearchBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+        SearchBox.PlaceholderColor3 = Color3.fromRGB(50, 50, 50)
         SearchBox.PlaceholderText = "Search..."
         SearchBox.Position = UDim2.fromOffset(36, 0)
         SearchBox.Size = UDim2.new(1, -46, 1, 0)
@@ -896,7 +896,7 @@ function Kortonic:CreateWindow(Info)
         ResultsCorner.Parent = Results
 
         local ResultsStroke = Instance.new("UIStroke")
-        ResultsStroke.Color = Color3.fromRGB(120, 120, 120)
+        ResultsStroke.Color = Color3.fromRGB(50, 50, 50)
         ResultsStroke.Parent = Results
 
         local ResultsPadding = Instance.new("UIPadding")
@@ -934,7 +934,7 @@ function Kortonic:CreateWindow(Info)
 
                 Do.Tween(Entry.Stroke, { Color = Accent }, 0.3)
                 task.wait(1)
-                Do.Tween(Entry.Stroke, { Color = Color3.fromRGB(120, 120, 120) }, 0.5)
+                Do.Tween(Entry.Stroke, { Color = Color3.fromRGB(50, 50, 50) }, 0.5)
             end)
         end
 
@@ -982,7 +982,7 @@ function Kortonic:CreateWindow(Info)
                 Empty.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                 Empty.Size = UDim2.new(1, 0, 0, 28)
                 Empty.Text = "No results"
-                Empty.TextColor3 = Color3.fromRGB(120, 120, 120)
+                Empty.TextColor3 = Color3.fromRGB(50, 50, 50)
                 Empty.TextSize = 15
                 Empty.ZIndex = 51
                 Empty.Parent = Results
@@ -1056,7 +1056,7 @@ function Kortonic:CreateWindow(Info)
         end))
 
         table.insert(Connection, SearchBox.FocusLost:Connect(function(Enter)
-            Do.Tween(SearchStroke, { Color = Color3.fromRGB(120, 120, 120) }, 0.3)
+            Do.Tween(SearchStroke, { Color = Color3.fromRGB(50, 50, 50) }, 0.3)
 
             if Enter and Current[1] then
                 Jump(Current[1])
@@ -1246,7 +1246,7 @@ function Kortonic:CreateWindow(Info)
     LocalPlayer.Parent = LeftContent
 
     local LocalPlayerLine = Instance.new("Frame")
-    LocalPlayerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    LocalPlayerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
     LocalPlayerLine.BorderSizePixel = 0
     LocalPlayerLine.Size = UDim2.new(1, 0, 0, 1)
     LocalPlayerLine.Parent = LocalPlayer
@@ -1291,7 +1291,7 @@ function Kortonic:CreateWindow(Info)
         PanelCorner.Parent = UserPanel
 
         local PanelStroke = Instance.new("UIStroke")
-        PanelStroke.Color = Color3.fromRGB(120, 120, 120)
+        PanelStroke.Color = Color3.fromRGB(50, 50, 50)
         PanelStroke.Parent = UserPanel
 
         local Avatar = Instance.new("ImageLabel")
@@ -1330,7 +1330,7 @@ function Kortonic:CreateWindow(Info)
         UsernameLabel.Parent = UserPanel
 
         local Divider = Instance.new("Frame")
-        Divider.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        Divider.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
         Divider.BorderSizePixel = 0
         Divider.Position = UDim2.fromOffset(20, 118)
         Divider.Size = UDim2.new(1, -40, 0, 1)
@@ -1736,7 +1736,7 @@ function Kortonic:CreateWindow(Info)
             GroupBoxFrame.ClipsDescendants = true
 
             local GroupBoxOutline = Instance.new("UIStroke")
-            GroupBoxOutline.Color = Color3.fromRGB(120, 120, 120)
+            GroupBoxOutline.Color = Color3.fromRGB(50, 50, 50)
             GroupBoxOutline.Parent = GroupBoxFrame
 
             local GroupBoxCorner = Instance.new("UICorner")
@@ -1762,7 +1762,7 @@ function Kortonic:CreateWindow(Info)
             end))
 
             local TopbarOutline = Instance.new("UIStroke")
-            TopbarOutline.Color = Color3.fromRGB(120, 120, 120)
+            TopbarOutline.Color = Color3.fromRGB(50, 50, 50)
             TopbarOutline.Parent = Topbar
 
             local Content1 = Instance.new("Frame")
@@ -1987,7 +1987,7 @@ function Kortonic:CreateWindow(Info)
                 FillCorner.Parent = Fill
 
                 local FillStroke = Instance.new("UIStroke")
-                FillStroke.Color = Color3.fromRGB(120, 120, 120)
+                FillStroke.Color = Color3.fromRGB(50, 50, 50)
                 FillStroke.Thickness = 1
                 FillStroke.Parent = Fill
 
@@ -2117,7 +2117,7 @@ function Kortonic:CreateWindow(Info)
                     PanelCorner.Parent = Panel
 
                     local PanelStroke = Instance.new("UIStroke")
-                    PanelStroke.Color = Color3.fromRGB(120, 120, 120)
+                    PanelStroke.Color = Color3.fromRGB(50, 50, 50)
                     PanelStroke.Transparency = 1
                     PanelStroke.Parent = Panel
 
@@ -2266,7 +2266,7 @@ function Kortonic:CreateWindow(Info)
                     HexBox.ClearTextOnFocus = false
                     HexBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                     HexBox.LayoutOrder = 1
-                    HexBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                    HexBox.PlaceholderColor3 = Color3.fromRGB(50, 50, 50)
                     HexBox.PlaceholderText = "#FFFFFF"
                     HexBox.Size = UDim2.new(0.48, -4, 0, 26)
                     HexBox.Text = ""
@@ -2285,7 +2285,7 @@ function Kortonic:CreateWindow(Info)
                     RGBBox.ClearTextOnFocus = false
                     RGBBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                     RGBBox.LayoutOrder = 2
-                    RGBBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                    RGBBox.PlaceholderColor3 = Color3.fromRGB(50, 50, 50)
                     RGBBox.PlaceholderText = "255, 255, 255"
                     RGBBox.Size = UDim2.new(0.52, -4, 0, 26)
                     RGBBox.Text = ""
@@ -2568,7 +2568,7 @@ function Kortonic:CreateWindow(Info)
                 ToggleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
                 ToggleFrame.BackgroundTransparency = 1
                 ToggleFrame.BorderSizePixel = 0
-                ToggleFrame.Size = UDim2.new(1, 0, 0, 26)
+                ToggleFrame.Size = UDim2.new(1, 0, 0, 20)
                 ToggleFrame.Parent = Content
 
                 local ToggleCorner = Instance.new("UICorner")
@@ -2593,7 +2593,7 @@ function Kortonic:CreateWindow(Info)
                 BoxCorner.Parent = Box
 
                 local BoxOutline = Instance.new("UIStroke")
-                BoxOutline.Color = Color3.fromRGB(120, 120, 120)
+                BoxOutline.Color = Color3.fromRGB(50, 50, 50)
                 BoxOutline.Thickness = 1.5
                 BoxOutline.Parent = Box
 
@@ -2839,7 +2839,7 @@ function Kortonic:CreateWindow(Info)
 				    KeyCorner.Parent = KeyFrame
 				
 				    local KeyStroke = Instance.new("UIStroke")
-				    KeyStroke.Color = Color3.fromRGB(120, 120, 120)
+				    KeyStroke.Color = Color3.fromRGB(50, 50, 50)
 				    KeyStroke.Parent = KeyFrame
 				
 				    local KeyBtn = Instance.new("TextButton")
@@ -2873,7 +2873,7 @@ function Kortonic:CreateWindow(Info)
 				    local function Display()
 				        KeyBtn.Text = Picking and "..." or Key
 				        Do.Tween(KeyBtn, { TextColor3 = Picking and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 170) }, 0.25)
-				        Do.Tween(KeyStroke, { Color = Picking and Accent or Color3.fromRGB(120, 120, 120) }, 0.25)
+				        Do.Tween(KeyStroke, { Color = Picking and Accent or Color3.fromRGB(50, 50, 50) }, 0.25)
 				    end
 				
 				    local function Current()
@@ -3085,7 +3085,7 @@ function Kortonic:CreateWindow(Info)
 				        MenuCorner.Parent = Menu
 				
 				        local MenuStroke = Instance.new("UIStroke")
-				        MenuStroke.Color = Color3.fromRGB(120, 120, 120)
+				        MenuStroke.Color = Color3.fromRGB(50, 50, 50)
 				        MenuStroke.Parent = Menu
 				
 				        local MenuPadding = Instance.new("UIPadding")
@@ -3251,8 +3251,7 @@ function Kortonic:CreateWindow(Info)
 
                 local ButtonFrame = Instance.new("Frame", Content)
                 ButtonFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-                ButtonFrame.BackgroundTransparency = 1
-                ButtonFrame.Size = UDim2.new(1, 0, 0, 23)
+                ButtonFrame.Size = UDim2.new(1, -8, 0, 20)
 
                 local ContentHolder = Instance.new("Frame", ButtonFrame)
                 ContentHolder.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -3278,7 +3277,7 @@ function Kortonic:CreateWindow(Info)
                 ButtonCorner.CornerRadius = UDim.new(0, 4)
 
                 local ButtonOutline = Instance.new("UIStroke")
-                ButtonOutline.Color = Color3.fromRGB(120, 120, 120)
+                ButtonOutline.Color = Color3.fromRGB(50, 50, 50)
                 ButtonOutline.Parent = ButtonFrame
 
                 local ButtonIcon
@@ -3286,7 +3285,7 @@ function Kortonic:CreateWindow(Info)
                 if Info.Icon then
                     ButtonIcon = Instance.new("ImageLabel", ContentHolder)
                     ButtonIcon.BackgroundTransparency = 1
-                    ButtonIcon.Size = UDim2.fromOffset(18, 18)
+                    ButtonIcon.Size = UDim2.fromOffset(12, 12)
                     ButtonIcon.LayoutOrder = 1
 
                     if OnlineFetchIcons and OnlineIcons and Info.Icon then
@@ -3380,7 +3379,7 @@ function Kortonic:CreateWindow(Info)
                 PlayerCorner.Parent = PlayerFrame
 
                 local PlayerOutline = Instance.new("UIStroke")
-                PlayerOutline.Color = Color3.fromRGB(120, 120, 120)
+                PlayerOutline.Color = Color3.fromRGB(50, 50, 50)
                 PlayerOutline.Parent = PlayerFrame
 
                 local PlayerPadding = Instance.new("UIPadding")
@@ -3403,7 +3402,7 @@ function Kortonic:CreateWindow(Info)
                 AvatarCorner.Parent = AvatarImage
 
                 local AvatarOutline = Instance.new("UIStroke")
-                AvatarOutline.Color = Color3.fromRGB(120, 120, 120)
+                AvatarOutline.Color = Color3.fromRGB(50, 50, 50)
                 AvatarOutline.Parent = AvatarImage
 
                 local TextHolder = Instance.new("Frame")
@@ -3545,7 +3544,7 @@ function Kortonic:CreateWindow(Info)
 			        Right = Enum.TextXAlignment.Right,
 			    }
 			
-			    local FrameHeight = 18
+			    local FrameHeight = 20
 			    local TextLeft = 0
 			    local KeyOffset = 0
 			    local CurrentHeight = FrameHeight
@@ -3558,8 +3557,8 @@ function Kortonic:CreateWindow(Info)
 			    LabelFrame.Parent = Content
 			
 			    local LabelFramePadding = Instance.new("UIPadding")
-			    LabelFramePadding.PaddingLeft = UDim.new(0, 6)
-			    LabelFramePadding.PaddingRight = UDim.new(0, 6)
+			    LabelFramePadding.PaddingLeft = UDim.new(0, 8)
+			    LabelFramePadding.PaddingRight = UDim.new(0, 8)
 			    LabelFramePadding.Parent = LabelFrame
 			
 			    local LabelText = Instance.new("TextLabel")
@@ -3777,12 +3776,12 @@ function Kortonic:CreateWindow(Info)
                     KeyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
                     KeyFrame.BorderSizePixel = 0
                     KeyFrame.LayoutOrder = 2
-                    KeyFrame.Size = UDim2.fromOffset(0, 20)
+                    KeyFrame.Size = UDim2.fromOffset(0, 19)
                     KeyFrame.ZIndex = 3
                     KeyFrame.Parent = Right
 				
 				    local KeyConstraint = Instance.new("UISizeConstraint")
-				    KeyConstraint.MinSize = Vector2.new(20, 20)
+				    KeyConstraint.MinSize = Vector2.new(19, 19)
 				    KeyConstraint.Parent = KeyFrame
 				
 				    local KeyLayout = Instance.new("UIListLayout")
@@ -3796,7 +3795,7 @@ function Kortonic:CreateWindow(Info)
 				    KeyCorner.Parent = KeyFrame
 				
 				    local KeyStroke = Instance.new("UIStroke")
-				    KeyStroke.Color = Color3.fromRGB(120, 120, 120)
+				    KeyStroke.Color = Color3.fromRGB(50, 50, 50)
 				    KeyStroke.Parent = KeyFrame
 				
 				    local KeyBtn = Instance.new("TextButton")
@@ -3834,7 +3833,7 @@ function Kortonic:CreateWindow(Info)
 				        }, 0.25)
 				
 				        Do.Tween(KeyStroke, {
-				            Color = Picking and Accent or Color3.fromRGB(120, 120, 120)
+				            Color = Picking and Accent or Color3.fromRGB(50, 50, 50)
 				        }, 0.25)
 				    end
 				
@@ -4035,7 +4034,7 @@ function Kortonic:CreateWindow(Info)
 				        MenuCorner.Parent = Menu
 				
 				        local MenuStroke = Instance.new("UIStroke")
-				        MenuStroke.Color = Color3.fromRGB(120, 120, 120)
+				        MenuStroke.Color = Color3.fromRGB(50, 50, 50)
 				        MenuStroke.Parent = Menu
 				
 				        local MenuPadding = Instance.new("UIPadding")
@@ -4232,7 +4231,7 @@ function Kortonic:CreateWindow(Info)
                 ParagraphFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
                 ParagraphFrame.BackgroundTransparency = 1
                 ParagraphFrame.BorderSizePixel = 0
-                ParagraphFrame.Size = UDim2.new(1, 0, 0, 0)
+                ParagraphFrame.Size = UDim2.new(1, -8, 0, 0)
                 ParagraphFrame.AutomaticSize = Enum.AutomaticSize.Y
                 ParagraphFrame.Parent = Content
 
@@ -4241,7 +4240,7 @@ function Kortonic:CreateWindow(Info)
                 ParagraphCorner.Parent = ParagraphFrame
 
                 local ParagraphOutline = Instance.new("UIStroke")
-                ParagraphOutline.Color = Color3.fromRGB(120, 120, 120)
+                ParagraphOutline.Color = Color3.fromRGB(50, 50, 50)
                 ParagraphOutline.Parent = ParagraphFrame
 
                 local ParagraphPadding = Instance.new("UIPadding")
@@ -4307,7 +4306,7 @@ function Kortonic:CreateWindow(Info)
                 PortraitCorner.Parent = PortraitFrame
 
                 local PortraitOutline = Instance.new("UIStroke")
-                PortraitOutline.Color = Color3.fromRGB(120, 120, 120)
+                PortraitOutline.Color = Color3.fromRGB(50, 50, 50)
                 PortraitOutline.Parent = PortraitFrame
 
                 local PortraitImage = Instance.new("ImageLabel")
@@ -4354,7 +4353,7 @@ function Kortonic:CreateWindow(Info)
                 ViewportCorner.Parent = ViewportHolder
 
                 local ViewportOutline = Instance.new("UIStroke")
-                ViewportOutline.Color = Color3.fromRGB(120, 120, 120)
+                ViewportOutline.Color = Color3.fromRGB(50, 50, 50)
                 ViewportOutline.Parent = ViewportHolder
 
                 local ViewportFrame = Instance.new("ViewportFrame")
@@ -4737,7 +4736,7 @@ function Kortonic:CreateWindow(Info)
                 DropdownCorner.Parent = DropdownFrame
 
                 local DropdownOutline = Instance.new("UIStroke")
-                DropdownOutline.Color = Color3.fromRGB(120, 120, 120)
+                DropdownOutline.Color = Color3.fromRGB(50, 50, 50)
                 DropdownOutline.Parent = DropdownFrame
 
                 local Header = Instance.new("Frame")
@@ -4794,7 +4793,7 @@ function Kortonic:CreateWindow(Info)
                 ValueText.Size = UDim2.new(0.5, -28, 1, 0)
                 ValueText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                 ValueText.Text = "None"
-                ValueText.TextColor3 = Color3.fromRGB(120, 120, 120)
+                ValueText.TextColor3 = Color3.fromRGB(50, 50, 50)
                 ValueText.TextSize = 14
                 ValueText.TextTruncate = Enum.TextTruncate.AtEnd
                 ValueText.RichText = true
@@ -4821,7 +4820,7 @@ function Kortonic:CreateWindow(Info)
                 HeaderBTN.Parent = Header
 
                 local HeaderLine = Instance.new("Frame")
-                HeaderLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+                HeaderLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
                 HeaderLine.BorderSizePixel = 0
                 HeaderLine.Position = UDim2.fromOffset(0, 26)
                 HeaderLine.Size = UDim2.new(1, 0, 0, 1)
@@ -4832,7 +4831,7 @@ function Kortonic:CreateWindow(Info)
                 SearchTextBox.BorderSizePixel = 0
                 SearchTextBox.ClearTextOnFocus = false
                 SearchTextBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                SearchTextBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                SearchTextBox.PlaceholderColor3 = Color3.fromRGB(50, 50, 50)
                 SearchTextBox.PlaceholderText = "Search..."
                 SearchTextBox.Position = UDim2.fromOffset(6, 33)
                 SearchTextBox.Size = UDim2.new(1, -12, 0, 24)
@@ -4859,7 +4858,7 @@ function Kortonic:CreateWindow(Info)
                 ListFrame.BorderSizePixel = 0
                 ListFrame.CanvasSize = UDim2.fromScale(0, 0)
                 ListFrame.Position = UDim2.fromOffset(6, ListY)
-                ListFrame.ScrollBarImageColor3 = Color3.fromRGB(120, 120, 120)
+                ListFrame.ScrollBarImageColor3 = Color3.fromRGB(50, 50, 50)
                 ListFrame.ScrollBarThickness = 3
                 ListFrame.ScrollingDirection = Enum.ScrollingDirection.Y
                 ListFrame.Size = UDim2.new(1, -12, 0, ListHeight)
@@ -5050,7 +5049,7 @@ function Kortonic:CreateWindow(Info)
                     end
 
                     ValueText.Text = #Labels > 0 and table.concat(Labels, ", ") or "None"
-                    Do.Tween(ValueText, { TextColor3 = #Labels > 0 and Color3.fromRGB(170, 170, 170) or Color3.fromRGB(120, 120, 120) }, 0.25)
+                    Do.Tween(ValueText, { TextColor3 = #Labels > 0 and Color3.fromRGB(170, 170, 170) or Color3.fromRGB(50, 50, 50) }, 0.25)
                 end
 
                 local function Paint()
@@ -5155,7 +5154,7 @@ function Kortonic:CreateWindow(Info)
                         EmptyText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                         EmptyText.Size = UDim2.new(1, 0, 0, 22)
                         EmptyText.Text = Query == "" and "No values" or "No results"
-                        EmptyText.TextColor3 = Color3.fromRGB(120, 120, 120)
+                        EmptyText.TextColor3 = Color3.fromRGB(50, 50, 50)
                         EmptyText.TextSize = 15
                         EmptyText.Parent = ListFrame
                     end
@@ -5171,7 +5170,7 @@ function Kortonic:CreateWindow(Info)
 
                             local DividerLine = Instance.new("Frame")
                             DividerLine.AnchorPoint = E.Title and Vector2.new(0, 1) or Vector2.new(0, 0.5)
-                            DividerLine.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+                            DividerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
                             DividerLine.BorderSizePixel = 0
                             DividerLine.Position = E.Title and UDim2.fromScale(0, 1) or UDim2.fromScale(0, 0.5)
                             DividerLine.Size = UDim2.new(1, 0, 0, 1)
@@ -5634,7 +5633,7 @@ function Kortonic:CreateWindow(Info)
                 Bar.ClipsDescendants = true
                 Bar.AnchorPoint = Compact and Vector2.new(0, 0) or Vector2.new(0, 1)
                 Bar.Position = Compact and UDim2.fromScale(0, 0) or UDim2.new(0, 8, 1, -4)
-                Bar.Size = Compact and UDim2.fromScale(1, 1) or UDim2.new(1, -16, 0, 15)
+                Bar.Size = Compact and UDim2.fromScale(1, 1) or UDim2.new(1, -8, 0, 15)
                 Bar.Parent = SliderFrame
 
                 local BarCorner = Instance.new("UICorner")
@@ -5642,7 +5641,7 @@ function Kortonic:CreateWindow(Info)
                 BarCorner.Parent = Bar
 
                 local BarOutline = Instance.new("UIStroke")
-                BarOutline.Color = Color3.fromRGB(70, 70, 70)
+                BarOutline.Color = Color3.fromRGB(50, 50, 50)
                 BarOutline.Parent = Bar
 
                 local Fill = Instance.new("Frame")
@@ -5867,23 +5866,23 @@ function Kortonic:CreateWindow(Info)
                 InputFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
                 InputFrame.BackgroundTransparency = 1
                 InputFrame.BorderSizePixel = 0
-                InputFrame.Size = UDim2.new(1, 0, 0, Compact and 26 or 48)
+                InputFrame.Size = Compact and UDim2.new(1, 0, 0, 18) or UDim2.new(1, 0, 0, 22)
                 InputFrame.Visible = Info.Visible ~= false
                 InputFrame.Parent = Content
+
+                local Padding = Instance.new("UIPadding")
+                Padding.PaddingBottom = UDim.new(0, 22)
+                Padding.Parent = InputFrame
 
                 local InputCorner = Instance.new("UICorner")
                 InputCorner.CornerRadius = UDim.new(0, 4)
                 InputCorner.Parent = InputFrame
 
-                local InputOutline = Instance.new("UIStroke")
-                InputOutline.Color = Color3.fromRGB(120, 120, 120)
-                InputOutline.Parent = InputFrame
-
                 local InputText = Instance.new("TextLabel")
                 InputText.BackgroundTransparency = 1
                 InputText.BorderSizePixel = 0
                 InputText.Position = UDim2.fromOffset(8, 3)
-                InputText.Size = UDim2.new(1, -16, 0, 14)
+                InputText.Size = UDim2.new(1, -8, 0, 14)
                 InputText.FontFace = Font.fromEnum(Enum.Font.SourceSans)
                 InputText.Text = Label
                 InputText.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -5907,7 +5906,7 @@ function Kortonic:CreateWindow(Info)
                 HolderCorner.Parent = Holder
 
                 local HolderOutline = Instance.new("UIStroke")
-                HolderOutline.Color = Color3.fromRGB(70, 70, 70)
+                HolderOutline.Color = Color3.fromRGB(50, 50, 50)
                 HolderOutline.Parent = Holder
 
                 local PrefixText = Instance.new("TextLabel")
@@ -5929,7 +5928,7 @@ function Kortonic:CreateWindow(Info)
                 TextBox.BorderSizePixel = 0
                 TextBox.ClearTextOnFocus = ClearOnFocus
                 TextBox.FontFace = Font.fromEnum(Enum.Font.SourceSans)
-                TextBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                TextBox.PlaceholderColor3 = Color3.fromRGB(50, 50, 50)
                 TextBox.PlaceholderText = Info.Placeholder or ""
                 TextBox.Size = UDim2.fromScale(1, 1)
                 TextBox.Text = Input.Value
@@ -5964,7 +5963,7 @@ function Kortonic:CreateWindow(Info)
                     InputText.TextTransparency = a
                     PrefixText.TextTransparency = a
                     TextBox.TextTransparency = a
-                    TextBox.PlaceholderColor3 = Disabled and Color3.fromRGB(80, 80, 80) or Color3.fromRGB(120, 120, 120)
+                    TextBox.PlaceholderColor3 = Disabled and Color3.fromRGB(80, 80, 80) or Color3.fromRGB(50, 50, 50)
                     HolderOutline.Transparency = a
                     TextBox.TextEditable = not Disabled
                 end
@@ -6026,7 +6025,7 @@ function Kortonic:CreateWindow(Info)
                 end))
 
                 table.insert(Connection, TextBox.FocusLost:Connect(function(EnterPressed)
-                    Do.Tween(HolderOutline, { Color = Color3.fromRGB(70, 70, 70) }, 0.3)
+                    Do.Tween(HolderOutline, { Color = Color3.fromRGB(50, 50, 50) }, 0.3)
                     Do.Tween(Holder, { BackgroundColor3 = Color3.fromRGB(40, 40, 40) }, 0.3)
                     Do.Tween(TextBox, { TextColor3 = IdleText }, 0.3)
                     Do.Tween(PrefixText, { TextColor3 = IdleText }, 0.3)
@@ -6098,7 +6097,7 @@ function Kortonic:CreateWindow(Info)
                 end
                 Label = Label or ""
 
-                local LineColor = Color3.fromRGB(70, 70, 70)
+                local LineColor = Color3.fromRGB(50, 50, 50)
                 local Gap = 8
 
                 local DividerFrame = Instance.new("Frame")
@@ -6135,7 +6134,7 @@ function Kortonic:CreateWindow(Info)
                 Text.Size = UDim2.new(0, 0, 1, 0)
                 Text.Text = Label
                 Text.TextColor3 = Color3.fromRGB(255, 255, 255)
-                Text.TextSize = 12
+                Text.TextSize = 13
                 Text.TextTransparency = 0.3
                 Text.TextXAlignment = Enum.TextXAlignment.Center
                 Text.TextYAlignment = Enum.TextYAlignment.Center
@@ -6235,7 +6234,7 @@ function Kortonic:CreateWindow(Info)
             local OpenRotation, ClosedRotation = 90, 270
             local Idle = Color3.fromRGB(160, 160, 160)
             local Active = Color3.fromRGB(255, 255, 255)
-            local Line = Color3.fromRGB(70, 70, 70)
+            local Line = Color3.fromRGB(50, 50, 50)
 
             local TabboxFrame = Instance.new("Frame")
             TabboxFrame.BackgroundTransparency = 1
@@ -6246,7 +6245,7 @@ function Kortonic:CreateWindow(Info)
             TabboxFrame.Parent = Info.Side == "Left" and TabSideLeft or TabSideRight
 
             local TabboxOutline = Instance.new("UIStroke")
-            TabboxOutline.Color = Color3.fromRGB(120, 120, 120)
+            TabboxOutline.Color = Color3.fromRGB(50, 50, 50)
             TabboxOutline.Parent = TabboxFrame
 
             local TabboxCorner = Instance.new("UICorner")
@@ -6631,7 +6630,7 @@ function Kortonic:CreateWindow(Info)
             if TabWindow then TabWindow.Visible = false end
 
             if SelectedTab then
-                SelectedTab.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
+                SelectedTab.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
                 SelectedTab.BackgroundTransparency = 1
             end
 
@@ -6732,7 +6731,7 @@ function Kortonic:CreateWindow(Info)
         CardCorner.Parent = Card
 
         local CardStroke = Instance.new("UIStroke")
-        CardStroke.Color = Color3.fromRGB(120, 120, 120)
+        CardStroke.Color = Color3.fromRGB(50, 50, 50)
         CardStroke.Transparency = 1
         CardStroke.Parent = Card
 
