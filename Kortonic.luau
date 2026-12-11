@@ -1791,19 +1791,11 @@ function Kortonic:CreateWindow(Info)
             Icon.Size = UDim2.fromOffset(18, 18)
             Icon.Parent = Content1
 
-            if OnlineFetchIcons and OnlineIcons and Info.Icon then
-                local Success, Asset = pcall(OnlineIcons.GetAsset, Info.Icon)
-
-                if Success and Asset then
-                    Icon.Image = Asset.Url
-                    Icon.ImageRectSize = Asset.ImageRectSize
-                    Icon.ImageRectOffset = Asset.ImageRectOffset
-                else
-                    Icon.Image = Info.Icon
-                end
-            else
-                Icon:Destroy()
-            end
+            if Info.Icon then
+			    Do.ApplyIcon(Icon, Info.Icon)
+			else
+			    Icon:Destroy()
+			end
 
             local Text = Instance.new("TextLabel")
             Text.AnchorPoint = Vector2.new(0, 0.5)
