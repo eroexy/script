@@ -5862,7 +5862,7 @@ function Kortonic:CreateWindow(Info)
                 InputFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
                 InputFrame.BackgroundTransparency = 1
                 InputFrame.BorderSizePixel = 0
-                InputFrame.Size = Compact and UDim2.new(1, 0, 0, 18) or UDim2.new(1, 0, 0, 22)
+                InputFrame.Size = Compact and UDim2.new(1, 0, 0, 18) or UDim2.new(1, 0, 0, 44)
                 InputFrame.Visible = Info.Visible ~= false
                 InputFrame.Parent = Content
 
