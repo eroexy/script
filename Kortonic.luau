@@ -1690,13 +1690,13 @@ function Kortonic:CreateWindow(Info)
         LeftSidePadding.PaddingTop = UDim.new(0, 8)
         LeftSidePadding.PaddingBottom = UDim.new(0, 8)
         LeftSidePadding.PaddingLeft = UDim.new(0, 8)
-        LeftSidePadding.PaddingRight = UDim.new(0, 8)
+        LeftSidePadding.PaddingRight = UDim.new(0, 4)
         LeftSidePadding.Parent = TabSideLeft
 
         local LeftSideLayout = Instance.new("UIListLayout")
         LeftSideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
         LeftSideLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        LeftSideLayout.Padding = UDim.new(0, 4)
+        LeftSideLayout.Padding = UDim.new(0, 8)
         LeftSideLayout.Parent = TabSideLeft
 
         local TabSideRight = Instance.new("ScrollingFrame")
@@ -1714,14 +1714,14 @@ function Kortonic:CreateWindow(Info)
         local RightSidePadding = Instance.new("UIPadding")
         RightSidePadding.PaddingTop = UDim.new(0, 8)
         RightSidePadding.PaddingBottom = UDim.new(0, 8)
-        RightSidePadding.PaddingLeft = UDim.new(0, 8)
+        RightSidePadding.PaddingLeft = UDim.new(0, 4)
         RightSidePadding.PaddingRight = UDim.new(0, 8)
         RightSidePadding.Parent = TabSideRight
 
         local RightSideLayout = Instance.new("UIListLayout")
         RightSideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
         RightSideLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        RightSideLayout.Padding = UDim.new(0, 4)
+        RightSideLayout.Padding = UDim.new(0, 8)
         RightSideLayout.Parent = TabSideRight
 
         function Tab:AddGroupBox(Info)
@@ -4725,7 +4725,8 @@ function Kortonic:CreateWindow(Info)
                 DropdownFrame.BackgroundTransparency = 1
                 DropdownFrame.BorderSizePixel = 0
                 DropdownFrame.ClipsDescendants = true
-                DropdownFrame.Size = UDim2.new(1, 0, 0, 26)
+                DropdownFrame.Size = UDim2.new(1, -8, 0, 26)
+                DropdownFrame.ClipsDescendants = true
                 DropdownFrame.Visible = Info.Visible ~= false
                 DropdownFrame.Parent = Content
 
@@ -5070,7 +5071,7 @@ function Kortonic:CreateWindow(Info)
 
                 local function Resize(Duration)
                     local Target = Open and (ListY + ListHeight + 6) or 26
-                    Do.Tween(DropdownFrame, { Size = UDim2.new(1, 0, 0, Target) }, Duration or 0.4)
+                    Do.Tween(DropdownFrame, { Size = UDim2.new(1, -8, 0, Target) }, Duration or 0.4)
                 end
 
                 local function Refresh()
