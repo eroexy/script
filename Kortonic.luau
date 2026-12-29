@@ -772,7 +772,7 @@ function Kortonic:CreateWindow(Info)
         Icon:Destroy()
     end
 
-    local WindowTitle = Info.Title
+    local WindowTitle = Info.Footer
 
     local HeaderDivider = Instance.new("Frame")
     HeaderDivider.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
