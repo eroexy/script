@@ -6962,7 +6962,9 @@ function Kortonic:CreateWindow(Info)
         return Notification
     end
 
-    ApplyCursor()
+	if Info.CustomCursor then
+    	ApplyCursor()
+	end
 
     return Window
 end
