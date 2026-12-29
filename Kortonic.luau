@@ -626,44 +626,46 @@ function Kortonic:CreateWindow(Info)
     Unlock.Modal = false
     Unlock.Parent = SG
 
-    local Cursor = Instance.new("ImageLabel")
-    Cursor.AnchorPoint = Vector2.new(0.5, 0.5)
-    Cursor.BackgroundTransparency = 1
-    Cursor.Size = UDim2.fromOffset(18, 18)
-    Cursor.ImageColor3 = Color3.fromRGB(215, 215, 215)
-    Cursor.Visible = false
-    Cursor.ZIndex = 1000
-    Cursor.Parent = SG
-
-    Do.ApplyIcon(Cursor, "plus")
-
-    local CursorWasActive = false
-
-    local function ApplyCursor()
-        local Show = WindowFrame.Visible
-
-        Unlock.Modal = Show
-        Cursor.Visible = Show
-
-        if Show then
-            CursorWasActive = true
-            InputService.MouseIconEnabled = false
-        elseif CursorWasActive then
-            CursorWasActive = false
-            InputService.MouseIconEnabled = false
-        end
-    end
-
-    table.insert(Connection, WindowFrame:GetPropertyChangedSignal("Visible"):Connect(ApplyCursor))
-
-    table.insert(Connection, Rs.RenderStepped:Connect(function()
-        if not WindowFrame.Visible then return end
-
-        InputService.MouseIconEnabled = false
-
-        local Pos = InputService:GetMouseLocation()
-        Cursor.Position = UDim2.fromOffset(Pos.X, Pos.Y)
-    end))
+	if Info.CustomCursor then
+	    local Cursor = Instance.new("ImageLabel")
+	    Cursor.AnchorPoint = Vector2.new(0.5, 0.5)
+	    Cursor.BackgroundTransparency = 1
+	    Cursor.Size = UDim2.fromOffset(18, 18)
+	    Cursor.ImageColor3 = Color3.fromRGB(215, 215, 215)
+	    Cursor.Visible = false
+	    Cursor.ZIndex = 1000
+	    Cursor.Parent = SG
+	
+	    Do.ApplyIcon(Cursor, "plus")
+	
+	    local CursorWasActive = false
+	
+	    local function ApplyCursor()
+	        local Show = WindowFrame.Visible
+	
+	        Unlock.Modal = Show
+	        Cursor.Visible = Show
+	
+	        if Show then
+	            CursorWasActive = true
+	            InputService.MouseIconEnabled = false
+	        elseif CursorWasActive then
+	            CursorWasActive = false
+	            InputService.MouseIconEnabled = false
+	        end
+	    end
+	
+	    table.insert(Connection, WindowFrame:GetPropertyChangedSignal("Visible"):Connect(ApplyCursor))
+	
+	    table.insert(Connection, Rs.RenderStepped:Connect(function()
+	        if not WindowFrame.Visible then return end
+	
+	        InputService.MouseIconEnabled = false
+	
+	        local Pos = InputService:GetMouseLocation()
+	        Cursor.Position = UDim2.fromOffset(Pos.X, Pos.Y)
+	    end))
+	end
 
     table.insert(Connection, InputService.InputBegan:Connect(function(i, Game)
         if Game then return end
