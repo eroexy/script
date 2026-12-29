@@ -804,7 +804,7 @@ function Kortonic:CreateWindow(Info)
     HeaderTitle.LayoutOrder = 1
     HeaderTitle.RichText = true
     HeaderTitle.Size = UDim2.fromOffset(0, 18)
-    HeaderTitle.Text = WindowTitle or ""
+    HeaderTitle.Text = Info.HeaderTitle or ""
     HeaderTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
     HeaderTitle.TextSize = 17
     HeaderTitle.TextXAlignment = Enum.TextXAlignment.Left
