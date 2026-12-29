@@ -595,7 +595,7 @@ function Kortonic:CreateWindow(Info)
     WindowFrame.Parent = SG
     WindowFrame.Active = true
 
-	if Info.Footer and ~= "" then
+	if Info.Footer and Info.Footer ~= "" then
 	    local FooterDividerLine = Instance.new("Frame")
 	    FooterDividerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
 	    FooterDividerLine.BorderSizePixel = 0
@@ -611,7 +611,7 @@ function Kortonic:CreateWindow(Info)
 	    FooterText.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
 	    FooterText.RichText = true
 	    FooterText.AnchorPoint = Vector2.new(0.5, 0)
-	    FooterText.Position = UDim2.new(0.5, 0, 1, -20)
+	    FooterText.Position = UDim2.new(0.5, 0, 1, -19)
 	    FooterText.Size = UDim2.fromOffset(0, 18)
 	    FooterText.Text = Info.Footer
 	    FooterText.TextColor3 = Color3.fromRGB(255, 255, 255)
