@@ -1184,7 +1184,7 @@ function Kortonic:CreateWindow(Info)
     Image3.BorderSizePixel = 0
     Image3.Position = UDim2.fromScale(0.5, 0.5)
     Image3.Size = UDim2.fromOffset(20, 20)
-    Image3.Image = "rbxassetid://10747384394"
+    Image3.Image = "rbxassetid://10734965702"
     Image3.Parent = Close
 
     local BTN3 = Instance.new("TextButton")
