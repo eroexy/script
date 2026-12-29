@@ -1201,6 +1201,7 @@ function Kortonic:CreateWindow(Info)
         end
 
         SG:Destroy()
+		InputService.MouseIconEnabled = true
 
         for _, conn in ipairs(Connection) do
             conn:Disconnect()
