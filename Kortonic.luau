@@ -595,27 +595,29 @@ function Kortonic:CreateWindow(Info)
     WindowFrame.Parent = SG
     WindowFrame.Active = true
 
-    local FooterDividerLine = Instance.new("Frame")
-    FooterDividerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-    FooterDividerLine.BorderSizePixel = 0
-    FooterDividerLine.AnchorPoint = Vector2.new(0.5, 0.5)
-    FooterDividerLine.Position = UDim2.new(0.5, 0, 1, -19)
-    FooterDividerLine.Size = UDim2.new(1, 0, 0, 1)
-    FooterDividerLine.Parent = WindowFrame
-
-    local FooterText = Instance.new("TextLabel")
-    FooterText.AutomaticSize = Enum.AutomaticSize.X
-    FooterText.BackgroundTransparency = 1
-    FooterText.BorderSizePixel = 0
-    FooterText.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
-    FooterText.RichText = true
-    FooterText.AnchorPoint = Vector2.new(0.5, 0)
-    FooterText.Position = UDim2.new(0.5, 0, 1, -20)
-    FooterText.Size = UDim2.fromOffset(0, 18)
-    FooterText.Text = Info.Title
-    FooterText.TextColor3 = Color3.fromRGB(255, 255, 255)
-    FooterText.TextSize = 14
-    FooterText.Parent = WindowFrame
+	if Info.Footer and ~= "" then
+	    local FooterDividerLine = Instance.new("Frame")
+	    FooterDividerLine.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	    FooterDividerLine.BorderSizePixel = 0
+	    FooterDividerLine.AnchorPoint = Vector2.new(0.5, 0.5)
+	    FooterDividerLine.Position = UDim2.new(0.5, 0, 1, -19)
+	    FooterDividerLine.Size = UDim2.new(1, 0, 0, 1)
+	    FooterDividerLine.Parent = WindowFrame
+	
+	    local FooterText = Instance.new("TextLabel")
+	    FooterText.AutomaticSize = Enum.AutomaticSize.X
+	    FooterText.BackgroundTransparency = 1
+	    FooterText.BorderSizePixel = 0
+	    FooterText.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+	    FooterText.RichText = true
+	    FooterText.AnchorPoint = Vector2.new(0.5, 0)
+	    FooterText.Position = UDim2.new(0.5, 0, 1, -20)
+	    FooterText.Size = UDim2.fromOffset(0, 18)
+	    FooterText.Text = Info.Footer
+	    FooterText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	    FooterText.TextSize = 14
+	    FooterText.Parent = WindowFrame
+	end
 
     local Unlock = Instance.new("TextButton")
     Unlock.BackgroundTransparency = 1
@@ -772,7 +774,6 @@ function Kortonic:CreateWindow(Info)
         Icon:Destroy()
     end
 
-    FooterText.Text = Info.Footer or Info.Title or ""
 	local WindowTitle = Info.Title
 
     local HeaderDivider = Instance.new("Frame")
