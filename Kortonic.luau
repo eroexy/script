@@ -222,9 +222,16 @@ function Kortonic:SaveConfig()
         Data.Inputs[Name] = Input.Value
     end
 
-    for Name, Picker in pairs(self.ColorPickers) do
-        Data.ColorPickers[Name] = { Color = Picker.Value:ToHex(), Transparency = Picker.Transparency }
-    end
+	for Name, Picker in pairs(self.ColorPickers) do
+	    local Color = typeof(Picker.Value) == "Color3"
+	        and Picker.Value
+	        or Color3.fromRGB(255, 255, 255)
+	
+	    Data.ColorPickers[Name] = {
+	        Color = Color:ToHex(),
+	        Transparency = Picker.Transparency or 0
+	    }
+	end
 
     if not isfolder(self.Config.Folder) then
         makefolder(self.Config.Folder)
