@@ -1685,21 +1685,12 @@ function Kortonic:CreateWindow(Info)
         TabIcon.BorderSizePixel = 0
         TabIcon.Position = UDim2.fromScale(0.5, 0.5)
         TabIcon.Size = UDim2.fromOffset(20, 20)
-        TabIcon.Image = Info.Icon or "rbxassetid://10734975486"
         TabIcon.Parent = TabFrame
 
-        if OnlineFetchIcons and OnlineIcons and Info.Icon then
-			local Success, Asset = pcall(OnlineIcons.GetAsset, Info.Icon)
-
-			if Success and Asset then
-				TabIcon.Image = Asset.Url
-				TabIcon.ImageRectSize = Asset.ImageRectSize
-				TabIcon.ImageRectOffset = Asset.ImageRectOffset
-			else
-				TabIcon.Image = Info.Icon
-			end
+		if Info.Icon then
+		    Do.ApplyIcon(TabIcon, Info.Icon)
 		else
-			TabIcon.Image = Info.Icon
+		    TabIcon:Destroy()
 		end
 
         if not Info.Icon then TabIcon:Destroy() end
