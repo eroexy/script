@@ -12,6 +12,7 @@ local Player = Players.LocalPlayer
 local Kortonic = {}
 local Connection = {}
 local Do = {}
+Kortonic.OnClosed = nil :: (() -> ())?
 
 Kortonic.Config = {
     Folder = "Kortonic",
@@ -1242,6 +1243,10 @@ function Kortonic:CreateWindow(Info)
 
         table.clear(Connection)
         table.clear(KeybindRegistry)
+
+		if Kortonic.OnClosed then
+		    task.spawn(Kortonic.OnClosed)
+		end
     end))
 
     Do.HoverFill(Close, Color3.fromRGB(255, 80, 80), 0.75)
@@ -6991,6 +6996,121 @@ function Kortonic:CreateWindow(Info)
         end
 
         return Notification
+    end
+
+	function Window:AddDraggableLabel(Info)
+        if type(Info) ~= "table" then
+            Info = { Text = tostring(Info or "Label") }
+        end
+
+        local Label = {}
+
+        local Frame = Instance.new("Frame")
+        Frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        Frame.BackgroundTransparency = 0.15
+        Frame.BorderSizePixel = 0
+        Frame.Position = Info.Position or UDim2.fromOffset(12, 60)
+        Frame.Size = UDim2.fromOffset(0, 30)
+        Frame.Visible = Info.Visible ~= false
+        Frame.ZIndex = 5
+        Frame.Parent = Kortonic.SG
+
+        local Corner = Instance.new("UICorner")
+        Corner.CornerRadius = UDim.new(0, 6)
+        Corner.Parent = Frame
+
+        local Stroke = Instance.new("UIStroke")
+        Stroke.Color = Color3.fromRGB(50, 50, 50)
+        Stroke.Parent = Frame
+
+        local Content = Instance.new("Frame")
+        Content.AutomaticSize = Enum.AutomaticSize.X
+        Content.BackgroundTransparency = 1
+        Content.Size = UDim2.fromOffset(0, 30)
+        Content.Parent = Frame
+
+        local Padding = Instance.new("UIPadding")
+        Padding.PaddingLeft = UDim.new(0, 10)
+        Padding.PaddingRight = UDim.new(0, 10)
+        Padding.Parent = Content
+
+        local Layout = Instance.new("UIListLayout")
+        Layout.FillDirection = Enum.FillDirection.Horizontal
+        Layout.VerticalAlignment = Enum.VerticalAlignment.Center
+        Layout.SortOrder = Enum.SortOrder.LayoutOrder
+        Layout.Padding = UDim.new(0, 6)
+        Layout.Parent = Content
+
+        local Icon = Instance.new("ImageLabel")
+        Icon.BackgroundTransparency = 1
+        Icon.LayoutOrder = 1
+        Icon.Size = UDim2.fromOffset(16, 16)
+        Icon.Parent = Content
+
+        local Text = Instance.new("TextLabel")
+        Text.AutomaticSize = Enum.AutomaticSize.X
+        Text.BackgroundTransparency = 1
+        Text.LayoutOrder = 2
+        Text.Size = UDim2.fromOffset(0, 18)
+        Text.FontFace = Font.fromEnum(Enum.Font.SourceSansBold)
+        Text.RichText = true
+        Text.Text = Info.Text or "Label"
+        Text.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Text.TextSize = 15
+        Text.Parent = Content
+
+        local Line = Instance.new("Frame")
+        Line.AnchorPoint = Vector2.new(0, 1)
+        Line.BackgroundColor3 = Accent
+        Line.BorderSizePixel = 0
+        Line.Position = UDim2.fromScale(0, 1)
+        Line.Size = UDim2.new(1, 0, 0, 1)
+        Line.Parent = Frame
+
+        local Fade = Instance.new("UIGradient")
+        Fade.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.15, 0),
+            NumberSequenceKeypoint.new(0.85, 0),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        Fade.Parent = Line
+
+        local function Fit()
+            Frame.Size = UDim2.fromOffset(Content.AbsoluteSize.X, 30)
+        end
+
+        local Start = #Connection
+        table.insert(Connection, Content:GetPropertyChangedSignal("AbsoluteSize"):Connect(Fit))
+        Do.Drag(Frame, Frame, false)
+        local Mine = { table.unpack(Connection, Start + 1) }
+
+        function Label:SetText(v)
+            Text.Text = tostring(v)
+        end
+
+        function Label:SetIcon(v)
+            Icon.Visible = v ~= nil and v ~= ""
+            if Icon.Visible then
+                Do.ApplyIcon(Icon, v)
+            end
+        end
+
+        function Label:SetVisible(v)
+            Frame.Visible = v == true
+        end
+
+        function Label:Destroy()
+            for _, Conn in ipairs(Mine) do
+                Conn:Disconnect()
+            end
+            Frame:Destroy()
+        end
+
+        Label:SetIcon(Info.Icon)
+        Fit()
+
+        return Label
     end
 
 	if Info.CustomCursor then
