@@ -223,16 +223,8 @@ function Kortonic:SaveConfig()
     end
 
 	for Name, Picker in pairs(self.ColorPickers) do
-	    local Color = Picker.Value
-	
-	    if typeof(Color) ~= "Color3" then
-	        warn("[Kortonic] Invalid color picker:", Name)
-	        continue
-	    end
-	
 	    Data.ColorPickers[Name] = {
-	        Color = Color:ToHex(),
-	        Transparency = Picker.Transparency or 0
+	        Color = Picker:GetValue():ToHex()
 	    }
 	end
 
