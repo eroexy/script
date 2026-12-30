@@ -7013,7 +7013,7 @@ function Kortonic:CreateWindow(Info)
         Frame.Size = UDim2.fromOffset(0, 30)
         Frame.Visible = Info.Visible ~= false
         Frame.ZIndex = 5
-        Frame.Parent = Kortonic.SG
+        Frame.Parent = SG
 
         local Corner = Instance.new("UICorner")
         Corner.CornerRadius = UDim.new(0, 6)
