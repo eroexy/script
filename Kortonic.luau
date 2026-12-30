@@ -13,9 +13,11 @@ local Kortonic = {}
 local Connection = {}
 local Do = {}
 
+Kortonic.SaveName = "__KortonicSaveFile"
+
 Kortonic.Config = {
     Folder = "Kortonic",
-    File = "__" .. Kortonic.SaveName,
+    File = nil,
     AutoSave = true,
     Loading = true,
     SaveDelay = 0,
@@ -192,7 +194,7 @@ end
 local SaveQueued = false
 
 function Kortonic:GetPath()
-    return self.Config.Folder .. "/" .. self.Config.File .. ".json"
+    return self.Config.Folder .. "/" .. (self.Config.File or self.SaveName) .. ".json"
 end
 
 function Kortonic:SaveConfig()
