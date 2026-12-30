@@ -15,7 +15,7 @@ local Do = {}
 
 Kortonic.Config = {
     Folder = "Kortonic",
-    File = Kortonic.SaveFile,
+    File = Kortonic.SaveFile or "Config",
     AutoSave = true,
     Loading = true,
     SaveDelay = 0,
