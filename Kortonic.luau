@@ -299,29 +299,58 @@ function Kortonic:LoadConfig()
 end
 
 function Kortonic:Initialize()
-    task.defer(function()
-        self:LoadConfig()
-    end)
+    local Success, Result = pcall(self.LoadConfig, self)
+
+    self.Config.Loading = false
+
+    if not Success then
+        warn("[Kortonic] Load error:", Result)
+        return
+    end
+
+    if not Result then
+        print("[Kortonic] No existing config found, creating one")
+        self:QueueSave()
+    else
+        print("[Kortonic] Loaded:", self:GetPath())
+    end
 end
 
 function Kortonic:QueueSave()
     local Config = self.Config
 
-    if Config.Loading or not Config.AutoSave then return end
+    if Config.Loading or not Config.AutoSave then
+        return
+    end
+
+    local function Save()
+        local Success, Result = pcall(self.SaveConfig, self)
+
+        if not Success then
+            warn("[Kortonic] Save error:", Result)
+        elseif not Result then
+            warn("[Kortonic] Filesystem functions unavailable")
+        else
+            print("[Kortonic] Saved:", self:GetPath())
+        end
+    end
 
     local Delay = Config.SaveDelay or 0
 
     if Delay <= 0 then
-        pcall(self.SaveConfig, self)
+        Save()
         return
     end
 
-    if SaveQueued then return end
-    SaveQueued = true
+    if Config.SaveQueued then
+        return
+    end
+
+    Config.SaveQueued = true
 
     task.delay(Delay, function()
-        SaveQueued = false
-        pcall(self.SaveConfig, self)
+        Config.SaveQueued = false
+        Save()
     end)
 end
 
